@@ -69,7 +69,7 @@ for i, ln in enumerate(pj):
 _rl = open(_os.path.join(EVOLVE, 'src', 'races.js'), encoding='utf8').read()
 tt = _rl[_rl.index('export const traits = {'):]
 TR = ['small', 'large', 'compact', 'tunneler', 'solitary', 'pack_mentality', 'wasteful', 'bloated', 'smart', 'dumb', 'kindling_kindred',
-      'flier', 'hollow_bones', 'heavy', 'stubborn', 'untrustworthy', 'high_pop']
+      'flier', 'hollow_bones', 'heavy', 'stubborn', 'untrustworthy', 'high_pop', 'pack_rat']
 tvars = {}
 for t in TR:
     m = re.search(r'\n    ' + t + r': \{(.*?)\n    \},', tt, re.S)
@@ -389,7 +389,7 @@ DATA = {
     'b': out['buildings'], 't': out['techs'], 'prod': pr['prod'], 'cons': pr['cons'],
     'frate': frate, 'prodfn': prodfn, 'tv': tvars, 'craftJob': L('job_craftsman'),
     'helps': helps,
-    'tagn': tagn, 'tagu': {k: (u_trait(k) if L(f'trait_{k}_name') else ('#challenges-gameplay' if L(f'evo_challenge_{k}') else ('#universes-gameplay' if k == 'evil' else None))) for k in tagn}, 'cats': CATS, 'tgroup': TGROUP, 'craftmods': craftmods, 'gal': offers,
+    'stor': json.load(open('stor.json', encoding='utf8')), 'tagn': tagn, 'tagu': {k: (u_trait(k) if L(f'trait_{k}_name') else ('#challenges-gameplay' if L(f'evo_challenge_{k}') else ('#universes-gameplay' if k == 'evil' else None))) for k in tagn}, 'cats': CATS, 'tgroup': TGROUP, 'craftmods': craftmods, 'gal': offers,
     'names': {k: L(f'resource_{k}_name') for k in sorted(set(values) | set(sum(RES.values(), [])) | {'Structs'})},
 }
 json.dump(DATA, open(sys.argv[1], 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))

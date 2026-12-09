@@ -794,6 +794,11 @@ function renderAdvice(){
     if (gb.length) h += `<div class="item"><span class="t">銀河貿易</span><div class="s">${gb.map(o => `每艘貨船用 ${esc(RN(o.sell))} ×${o.sv} 換 ×${o.bv}`).join('；')}</div></div>`;
   });
   h += '</section>';
+  // ---- 3. cap
+  const stg = SV.resets ? STAGES.find(s => s.id === (PSTAGE || defaultStage())) : null;
+  const nd = stg ? stageNeeds(stg) : {tot: {}, big: {}};
+  h += `<section class="sec"><h3><span class="n">3</span>上限不足的補救</h3><p class="note">以進度健檢目前選的目標「${esc(stg ? stg.n : '—')}」還沒完成的步驟計算需求；要換目標請到 <a href="progress.html">進度健檢</a>。</p>`;
+  h += (stg ? renderCapFix(nd.tot, nd.big, 'data-go') : `<p class="note">這份匯入資料是舊版格式，請重新匯入一次存檔。</p>`) + '</section>';
   h += `<p class="note">限制：不知道電力是否足夠、是否有空閒人口補職業，建議僅供參考；「已解鎖」只看研究前置與特質限制。存檔是匯出當下的快照，重新匯出再看最新建議。</p>`;
   return h;
 }
@@ -922,17 +927,278 @@ function calcPrestige(type){
   if (SV.pdebt > 0){ g.plasmid = Math.max(0, g.plasmid - SV.pdebt); }
   return g;
 }
+/* ---------- 擴倉補救：單次成本或總需求超過上限時，分配箱子還是蓋什麼 ---------- */
+// 每座倉儲建築／每個箱子增加多少：依研究、特質移植遊戲公式，再用存檔裡的實際上限校正。
+const BU = Object.fromEntries(D.b.map(b => [b.uid, b]));
+const BOXN = {Crates: '板條箱', Containers: '鋼製貨櫃'};
+const bhm = () => 1 + ((SV.achieve && SV.achieve.blackhole) || 0) * 0.05;   // 黑洞成就
+function storMult(T){           // actions.js storageMultipler()
+  let m = ((T('storage') || 1) - 1) * 1.25 + 1;
+  if (T('storage') >= 3) m *= T('storage') >= 4 ? 3 : 1.5;
+  if (race('pack_rat')) m *= 1 + tv('pack_rat', 1) / 100;
+  if (T('storage') >= 6) m *= 1 + T('supercollider') / 20;
+  if (T('tp_depot')) m *= 1 + T('tp_depot') / 20;
+  if (T('shelving') >= 3) m *= 1.5;
+  m *= bhm();
+  if (T('world_control')) m *= 3;
+  if (hasFlag('ascended')) m *= 1.1;
+  return m;
+}
+function garMult(heavy, T){     // space.js garage.multiplier()
+  let m = T('particles') >= 4 ? 1 + T('supercollider') / 20 : 1;
+  if (T('world_control')) m *= 2;
+  if (T('shelving') >= 3) m *= 1.5;
+  m *= bhm();
+  return heavy && T('shelving') >= 2 ? m * 3 : m;
+}
+const gwMult = T => (race('pack_rat') ? 1.05 : 1) * bhm() * (T('world_control') ? 2 : 1);   // gatewayStorage()
+function crateBase(T){          // resources.js crateValue()，不含 spatialReasoning
+  const c = T('container');
+  let v = c >= 2 ? 500 : 350;
+  if (c >= 4) v += c >= 5 ? 500 : 250;
+  if (c >= 6) v += c >= 7 ? 1200 : 500;
+  if (c >= 8) v += c >= 9 ? 7800 : 4000;
+  if (race('pack_rat')) v *= 1 + tv('pack_rat', 0) / 100;
+  if ((SV.achieve.banana || 0) >= 3) v *= 1.1;
+  return v * bhm();
+}
+function contBase(T){           // resources.js containerValue()，不含 spatialReasoning
+  const c = T('steel_container');
+  let v = c >= 3 ? 1200 : 800;
+  if (c >= 4) v += c >= 5 ? 1000 : 400;
+  if (c >= 6) v += c >= 7 ? 7500 : 1000;
+  if (c >= 8) v += c >= 9 ? 15300 : 8000;
+  if (race('pack_rat')) v *= 1 + tv('pack_rat', 0) / 100;
+  return v * bhm();
+}
+function crateCost(){
+  const alt = D.stor.crate.alt.find(a => race(a.tr) || hasFlag(a.tr));
+  return alt ? alt.cost : D.stor.crate.cost;
+}
+function srcVal(s, T){          // 一座建築的基礎增加量（不含 spatialReasoning）
+  if (s.v == null) return null;
+  let v = s.v;
+  if (s.m === 'sm') v *= storMult(T);
+  else if (s.m === 'gar' || s.m === 'garh') v *= garMult(s.m === 'garh', T);
+  else if (s.m === 'gw') v *= gwMult(T);
+  if (s.wc > 1 && T('world_control')) v *= s.wc;
+  if (s.bh) v *= bhm();
+  return v;
+}
+const srcReq = (s, T) => Object.entries(s.req || {}).every(([k, v]) => T(k) >= v);
+const srcN = s => !BU[s.uid] ? 0 : s.pw && SV.on && s.uid in SV.on ? SV.on[s.uid] : count(BU[s.uid]);
+function sGuess(){              // spatialReasoning 粗估（存檔沒有可對照的倉儲時才用）
+  let m = 1; const g = SV.genes || {};
+  if (g.store){
+    const anti = SV.universe === 'antimatter';
+    let p = (anti ? SV.anti : SV.plasmid) || 0;
+    if (g.store >= 4) p += SV.phage || 0;
+    let d = g.store >= 2 ? (g.store >= 3 ? 1250 : 1666) : 2500;
+    if (anti) d *= 2;
+    m *= 1 + p / d;
+  }
+  if (SV.universe === 'standard') m *= 1 + (SV.dark || 0) / 200;
+  return m;
+}
+function resParts(r, T){        // 這個資源目前的上限組成：X 乘 spatialReasoning 的部分、Y 固定的部分
+  let X = 0, Y = 0;
+  D.stor.src.forEach(s => {
+    if (s.res !== r || !srcReq(s, T)) return;
+    const v = srcVal(s, T), n = srcN(s);
+    if (v == null || !n) return;
+    if (s.sr) X += n * v; else Y += n * v;
+  });
+  X += (SV.stor.cr[r] || 0) * crateBase(T) + (SV.stor.co[r] || 0) * contBase(T);
+  return {X, Y};
+}
+let STM = null;
+function storModel(){
+  if (STM && STM.sv === SV) return STM;
+  const st = SV.stor, base = r => D.stor.base[r] || 0;
+  const parts = {};
+  Object.keys(SV.res).forEach(r => { const p = resParts(r, tech); if (p.X || p.Y) parts[r] = p; });
+  // 倉儲係數 S（spatialReasoning）：用「只有乘 S 的來源」的資源反推，取中位數
+  const ss = Object.entries(parts).filter(([r, p]) => p.X > 0 && !p.Y && SV.res[r].m > base(r))
+    .map(([r, p]) => (SV.res[r].m - base(r)) / p.X).filter(x => x > 0.3 && x < 100).sort((a, b) => a - b);
+  const S = ss.length ? ss[ss.length >> 1] : sGuess();
+  const rho = {};   // 實際 ÷ 模型：用來校正每座的增加量；偏離 1 越多越不準
+  Object.entries(parts).forEach(([r, p]) => {
+    const mod = S * p.X + p.Y, act = SV.res[r].m - base(r);
+    if (mod > 0 && act > 0) rho[r] = act / mod;
+  });
+  // 箱子上限：存檔的 Crates.max 已扣掉分配出去的箱子
+  const boxCap = K => {
+    const used = Object.values(K === 'Crates' ? st.cr : st.co).reduce((a, b) => a + b, 0);
+    let mod = 0;
+    D.stor.src.forEach(s => { if (s.res === K && s.v && srcReq(s, tech)) mod += srcN(s) * s.v; });
+    const tot = (st[K].m || 0) + used;
+    return {used, tot, rho: mod > 0 && tot > 0 ? tot / mod : 1};
+  };
+  STM = {sv: SV, S, Sn: ss.length, rho, cv: Math.round(S * crateBase(tech)), kv: Math.round(S * contBase(tech)), Crates: boxCap('Crates'), Containers: boxCap('Containers')};
+  return STM;
+}
+const capAcc = r => { const p = storModel().rho[r]; return p == null ? 'none' : Math.abs(p - 1) <= 0.15 ? 'ok' : 'rough'; };
+const ACC_TXT = {ok: ['ok', '已依存檔校正'], rough: ['w', '模型和存檔差距較大，數字僅供參考'], none: ['w', '目前沒有可對照的倉儲，未校正']};
+function srcGain(s, r){         // 多蓋一座，這個資源上限約加多少（已校正）
+  const M = storModel(), v = srcVal(s, tech);
+  return v == null ? 0 : v * (s.sr ? M.S : 1) * (M.rho[r] || 1);
+}
+function capDelta(r, T2){       // 研究後（T2）上限約增加多少
+  const M = storModel(), a = resParts(r, tech), b = resParts(r, T2);
+  return (M.S * (b.X - a.X) + (b.Y - a.Y)) * (M.rho[r] || 1);
+}
+const CAP_TECH = new Set(['storage', 'container', 'steel_container', 'shelving', ...D.stor.src.flatMap(s => Object.keys(s.req || {}))]);
+const lackOf = c => Object.entries(c || {}).filter(([k, v]) => v && !(SV.res[k] && SV.res[k].a >= v)).map(([k, v]) => [k, v - (SV.res[k] ? SV.res[k].a : 0)]);
+function capOptions(r, gap, need){
+  const M = storModel(), st = SV.stor, opts = [];
+  const normCost = c => Object.entries(c).reduce((a, [k, v]) => { const x = SV.res[k]; return a + (v || 0) / Math.max(1, x ? Math.max(x.m, x.a) : 1); }, 0);
+  const fin = o => { o.lack = lackOf(o.cost); o.afford = !o.lack.length; o.nc = o.cost ? normCost(o.cost) : 0; return o; };
+  const push = o => opts.push(fin(o));
+  // ---- 箱子（只有能放箱子的資源）----
+  if (st.stack.includes(r)) [['cr', 'Crates', M.cv, 'city:storage_yard'], ['co', 'Containers', M.kv, 'city:warehouse']].forEach(([key, K, val, yard]) => {
+    const pool = st[K], nm = BOXN[K];
+    if (!pool || !pool.v || !(val > 0)) return;          // 還沒解鎖這種箱子
+    const want = Math.ceil(gap / val), free = pool.a;
+    // A. 分配手上空著的箱子
+    if (free > 0) push({t: 'box', fix: free >= want, txt: free >= want
+      ? `分配 <b>${want}</b> 個手上空著的${nm}（目前空著 ${free} 個，每個 +${fmt(val)}）`
+      : `把手上空著的 ${free} 個${nm}全部分配過來，可補 ${fmt(free * val)}（還差 ${fmt(gap - free * val)}）`});
+    // B. 打造新的箱子（箱子上限不夠時，先蓋儲存場／貨櫃倉）
+    const make = Math.max(0, want - free);
+    if (make > 0){
+      const cost = {};
+      Object.entries(K === 'Crates' ? crateCost() : D.stor.container.cost).forEach(([k, v]) => cost[k] = v * make);
+      const room = Math.max(0, (pool.m || 0) - free);
+      let extra = '', ok = true;
+      if (make > room){
+        const yb = BU[yard], ys = D.stor.src.find(s => s.uid === yard && s.res === K);
+        const per = ys && ys.v ? Math.max(1, Math.round(ys.v * M[K].rho)) : 0;
+        if (yb && per && bldAvailable(yb)){
+          const k = Math.ceil((make - room) / per);
+          Object.entries(cumCost(yb, count(yb), k).tot).forEach(([kk, v]) => cost[kk] = (cost[kk] || 0) + v);
+          extra = `；${nm}上限只剩 ${room} 個空位，要先蓋 ${wl(yb.t, yb.u)} ×${k}（每座約 +${per} 個上限，成本已併入）`;
+        } else { extra = `；${nm}上限只剩 ${room} 個空位，還需要先提高${nm}上限`; ok = false; }
+      }
+      push({t: 'box', fix: ok, txt: `${free > 0 ? `分配 ${free} 個空箱後，` : ''}再打造 <b>${make}</b> 個${nm}並分配過來${extra}`, cost});
+    }
+    // C. 從其他資源挪過來（會讓那些資源上限下降）
+    const tot = CAPCTX.tot, big = CAPCTX.big;
+    const donors = st.stack.filter(o => o !== r && (st[key][o] || 0) > 0).map(o => {
+      const x = SV.res[o] || {a: 0, m: 0};
+      const keep = Math.max(x.a, big[o] || 0, tot[o] && tot[o] <= x.m ? tot[o] : 0);   // 挪完不想低於：目前庫存、計畫中需要的量
+      return {o, x, have: st[key][o], keep, safe: Math.min(st[key][o], Math.max(0, Math.floor((x.m - keep) / val)))};
+    }).sort((a, b) => b.safe - a.safe || b.have - a.have);
+    if (donors.length){
+      let left = want; const take = [];
+      donors.forEach(d => { if (left <= 0 || !d.safe) return; const n = Math.min(left, d.safe); take.push({...d, n, warn: ''}); left -= n; });
+      donors.forEach(d => {                                 // 安全的不夠時，才動會傷到庫存或計畫的
+        if (left <= 0) return;
+        const used = (take.find(t => t.o === d.o) || {n: 0}).n, n = Math.min(left, d.have - used);
+        if (n <= 0) return;
+        const t0 = take.find(t => t.o === d.o) || (take.push({...d, n: 0}), take[take.length - 1]);
+        t0.n += n; left -= n;
+      });
+      take.forEach(t => {
+        const nm2 = t.x.m - t.n * val;
+        t.warn = nm2 < t.x.a ? `<span class="short">低於目前庫存 ${fmt(t.x.a)}，會損失 ${fmt(t.x.a - nm2)}</span>` : nm2 < t.keep ? '<span class="cap">低於計畫中需要的量</span>' : '';
+      });
+      const got = (want - Math.max(0, left)) * val, risky = take.some(t => t.warn);
+      push({t: 'move', fix: left <= 0, risky, txt: `從其他資源挪 ${nm}：${take.map(t => `${esc(RN(t.o))} ${t.n} 個（上限 ${fmt(t.x.m)} → ${fmt(t.x.m - t.n * val)}${t.warn ? '，' + t.warn : ''}）`).join('、')}${left > 0 ? `；全部挪完也只補 ${fmt(got)}` : ''}`});
+    }
+  });
+  // ---- D. 蓋倉儲建築 ----
+  const blds = [];
+  D.stor.src.filter(s => s.res === r && s.v != null).forEach(s => {
+    const b = BU[s.uid];
+    if (!b || !bldAvailable(b) || !srcReq(s, tech)) return;
+    const g = srcGain(s, r); if (!(g > 0)) return;
+    const n = Math.ceil(gap / g); if (n > 100) return;   // 要蓋上百座就不列了
+    const cost = cumCost(b, count(b), n).tot;
+    const o = fin({t: 'bld', fix: true, txt: `蓋 ${wl(b.t, b.u)} <b>×${n}</b>（目前 ${count(b)} 座，每座約 +${fmt(Math.round(g))}${s.pw ? '，要有供電／支援才算' : ''}）`, cost});
+    blds.push(o);
+  });
+  const cheap = blds.reduce((m, o) => !m || o.nc < m.nc ? o : m, null);
+  blds.splice(0, blds.length, ...blds.filter(o => o.nc <= 100 || o === cheap));   // 成本是上限的百倍以上 → 不切實際；但至少留最便宜的一個
+  // ---- E. 提高倉儲倍率的研究 ----
+  const techs = [];
+  D.t.filter(t => t.g && CAP_TECH.has(t.g[0]) && techAvailable(t)).forEach(t => {
+    const T2 = k => k === t.g[0] ? Math.max(tech(k), t.g[1]) : tech(k);
+    const d = capDelta(r, T2); if (!(d > 0.5)) return;
+    techs.push(fin({t: 'tech', tid: t.id, fix: d >= gap, txt: `研究 ${wl(t.t, t.u)}：上限約 +${fmt(Math.round(d))}${d >= gap ? '' : `（單獨不夠，還差 ${fmt(Math.round(gap - d))}）`}`, cost: costsAt(t, 0, new Set())}));
+  });
+  // 還沒解鎖的倉儲建築：差一項研究、而那項研究現在就能研究
+  D.stor.src.filter(s => s.res === r && s.v != null).forEach(s => {
+    const b = BU[s.uid]; if (!b || bldAvailable(b)) return;
+    if ((b.nt || []).some(hasFlag) || (b.tr || []).some(k => !hasFlag(k))) return;
+    const miss = Object.entries({...b.reqs, ...s.req}).filter(([k, v]) => tech(k) < v);
+    if (miss.length !== 1) return;
+    const t = GRANT[miss[0][0] + ':' + miss[0][1]];
+    if (!t || !techAvailable(t) || techs.some(o => o.tid === t.id)) return;
+    const g = srcGain(s, r); if (!(g > 0)) return;
+    techs.push(fin({t: 'tech', tid: t.id, fix: false, txt: `研究 ${wl(t.t, t.u)} 解鎖 ${wl(b.t, b.u)}（之後每座約 +${fmt(Math.round(g))}，要再蓋約 ${Math.ceil(gap / g)} 座）`, cost: costsAt(t, 0, new Set())}));
+  });
+  const ord = (a, b) => (b.fix - a.fix) || ((a.risky ? 1 : 0) - (b.risky ? 1 : 0)) || (b.afford - a.afford) || (a.nc - b.nc);
+  opts.push(...blds.sort(ord).slice(0, 4), ...techs.sort(ord).slice(0, 3));
+  return opts.sort(ord);
+}
+let CAPCTX = {tot: {}, big: {}};
+function capFixes(tot, big){
+  CAPCTX = {tot, big};
+  const out = [];
+  Object.keys(tot).forEach(r => {
+    const x = SV.res[r]; if (!x || !(x.m > 0) || x.v === false) return;
+    const single = (big[r] || 0) > x.m;
+    if (!single && !(tot[r] > x.m)) return;
+    const need = single ? big[r] : tot[r];
+    out.push({r, single, need, gap: need - x.m, x, opts: capOptions(r, need - x.m, need)});
+  });
+  return out.sort((a, b) => (b.single - a.single) || (b.gap / b.x.m - a.gap / a.x.m));
+}
+const OPT_CHIP = {box: ['a', '箱子'], move: ['w', '挪用'], bld: ['ok', '建築'], tech: ['ok', '研究']};
+function renderCapFix(tot, big, linkAttr){
+  if (!SV.stor) return `<p class="note">要看擴倉建議，請重新匯入一次存檔（這份匯入資料是舊版格式）。</p>`;
+  const fx = capFixes(tot, big);
+  if (!fx.length) return `<p class="empty">所有需要的資源都在目前上限內，不用擴倉。</p>`;
+  const M = storModel();
+  let h = `<p class="note">每個方案都是「單獨做就能補足」，不夠的會標出還差多少，可以自行組合；排序：補得足的在前，再來是不用花資源、現在買得起、花費占上限比例小的。每座建築／每個箱子的增加量依你的研究與特質計算，並用存檔中的實際上限校正（倉儲係數約 ×${M.S.toFixed(2)}，${M.Sn ? `由 ${M.Sn} 種資源反推` : '存檔中沒有可對照的倉儲，用質粒與暗能量粗估'}）。</p>`;
+  const one = f => {
+    const [ac, at] = ACC_TXT[capAcc(f.r)];
+    let s = `<div class="item"><span class="t"><span class="link" ${linkAttr}="${f.r}">${esc(RN(f.r))}</span></span> `;
+    s += f.single ? `<span class="cap">單次最多要 ${fmt(f.need)}，上限 ${fmt(f.x.m)}，缺 ${fmt(f.gap)}</span>`
+                  : `<span class="dim">總共需要 ${fmt(f.need)}，上限 ${fmt(f.x.m)}：分批買也能完成；想一次存夠要再擴 ${fmt(f.gap)}</span>`;
+    s += ` <span class="chip ${ac}">${at}</span>`;
+    if (!f.opts.length) return s + `<div class="s">找不到已解鎖、能提高這個資源上限的方案（可能要先研究解鎖倉儲建築，或上限來自本工具不涵蓋的區域）。</div></div>`;
+    s += `<ul class="blist">${f.opts.map(o => {
+      const [cc, cn] = OPT_CHIP[o.t];
+      const ct = o.cost ? Object.entries(o.cost).filter(([, v]) => v).map(([k, v]) => `${esc(RN(k))} ${fmt(v)}`).join('、') : '';
+      const af = !o.cost ? '<span class="okc">不用花資源</span>' : o.afford ? '<span class="okc">買得起</span>' : `<span class="short">還缺：${o.lack.map(([k, v]) => `${esc(RN(k))} ${fmt(v)}`).join('、')}</span>`;
+      return `<li class="${o.fix ? '' : 'dim'}"><span class="chip ${cc}">${cn}</span> ${o.txt}${ct ? `<div class="s">成本：${ct}　${af}</div>` : ` ${af}`}</li>`;
+    }).join('')}</ul></div>`;
+    return s;
+  };
+  const must = fx.filter(f => f.single), opt = fx.filter(f => !f.single);
+  const sub = (t, n, c) => `<p style="margin:12px 0 2px"><b>${t}</b> <span class="chip ${c}">${n}</span></p>`;
+  if (must.length) h += sub('必須擴倉：單次成本超過上限', must.length, 'b') + must.map(one).join('');
+  if (opt.length) h += sub('可選：總需求超過上限（分批買也行）', opt.length, '') + opt.map(one).join('');
+  return h;
+}
+
 let PSTAGE = null;
+const defaultStage = () => (STAGES.find(s => !SV.resets[s.id]) || STAGES[STAGES.length - 1]).id;
+function stageNeeds(stage){
+  const steps = planSteps(stage), pend = steps.filter(x => !x.done), tot = {}, big = {};
+  pend.forEach(st => { Object.entries(stepCost(st)).forEach(([r, v]) => { if (v) tot[r] = (tot[r] || 0) + v; }); Object.entries(maxSingle(st)).forEach(([r, v]) => { if (v > (big[r] || 0)) big[r] = v; }); });
+  return {steps, pend, tot, big};
+}
 const dur = s => !isFinite(s) ? '∞' : s >= 86400 ? (s/86400).toFixed(1) + ' 天' : s >= 3600 ? (s/3600).toFixed(1) + ' 小時' : s >= 60 ? Math.round(s/60) + ' 分鐘' : Math.max(0, Math.round(s)) + ' 秒';
 function renderProgress(){
   let h = `<div class="rhead"><h2>進度健檢：到下一種重置</h2></div>`;
   if (!SV) return h + `<section class="sec"><p class="empty">請先按右上角「匯入存檔」（在資源百科或種族路線表匯入過也會自動帶入）。</p></section>`;
   if (!SV.resets) return h + `<section class="sec"><p class="empty">這份匯入資料是舊版格式，請重新匯入一次存檔。</p></section>`;
-  if (!PSTAGE) PSTAGE = (STAGES.find(s => !SV.resets[s.id]) || STAGES[STAGES.length - 1]).id;
+  if (!PSTAGE) PSTAGE = defaultStage();
   h += `<div class="chips" style="margin:8px 0">${STAGES.map(s => `<span class="chip ${s.id === PSTAGE ? 'a' : ''}" style="cursor:pointer;font-size:13px;padding:2px 10px" data-stage="${s.id}">${esc(s.n)}${SV.resets[s.id] ? `（已完成 ${SV.resets[s.id]} 次）` : ''}</span>`).join('')}</div>`;
   const stage = STAGES.find(s => s.id === PSTAGE);
-  const steps = planSteps(stage);
-  const pend = steps.filter(x => !x.done);
+  const {steps, pend, tot, big} = stageNeeds(stage);
   // 預估收益
   const g = calcPrestige(stage.type);
   const gTxt = [['plasmid', '質粒'], ['phage', '噬菌體'], ['dark', '暗能量'], ['harmony', '和諧水晶']].filter(([k]) => g[k]).map(([k, n]) => `${n} ${fmt(g[k])}`).join('、');
@@ -949,8 +1215,6 @@ function renderProgress(){
   });
   h += `<li><span class="chip w">最後</span> ${esc(stage.final)}</li></ol>`;
   // 資源合計與時間
-  const tot = {}, big = {};
-  pend.forEach(st => { Object.entries(stepCost(st)).forEach(([r, v]) => { if (v) tot[r] = (tot[r] || 0) + v; }); Object.entries(maxSingle(st)).forEach(([r, v]) => { if (v > (big[r] || 0)) big[r] = v; }); });
   const rows = Object.entries(tot).map(([r, need]) => {
     const x = SV.res[r] || {a: 0, m: 0, d: 0};
     const lack = Math.max(0, need - x.a);
@@ -965,11 +1229,12 @@ function renderProgress(){
     h += `<p class="note">時間 = 缺口 ÷ 目前每秒淨產量，用匯出當下的產量線性估算，沒算之後的成長。最慢的那項就是瓶頸${worst && worst.t > 0 ? `：<b class="short">${esc(RN(worst.r))}，約 ${dur(worst.t)}</b>` : '：目前資源都夠了'}。</p>`;
     h += `<div class="tw"><table><tr><th>資源</th><th class="num">總共需要</th><th class="num">目前庫存</th><th class="num">每秒</th><th class="num">缺口</th><th class="num">預估時間</th><th>備註</th></tr>`;
     rows.forEach(({r, need, x, lack, t, capIssue}) => {
-      const note = [capIssue ? `<span class="cap">單次最多要 ${fmt(big[r])}，超過上限 ${fmt(x.m)}，需先擴倉</span>` : '', lack > 0 && x.d <= 0 ? `<span class="short">目前沒有產量，${r === 'Soul_Gem' || r === 'Infernite' ? '主要來自地獄維度' : '需要先建立產量'}</span>` : ''].filter(Boolean).join('；');
+      const note = [capIssue ? `<span class="cap">單次最多要 ${fmt(big[r])}，超過上限 ${fmt(x.m)}，需先擴倉（見下方補救）</span>` : '', lack > 0 && x.d <= 0 ? `<span class="short">目前沒有產量，${r === 'Soul_Gem' || r === 'Infernite' ? '主要來自地獄維度' : '需要先建立產量'}</span>` : ''].filter(Boolean).join('；');
       h += `<tr><td><span class="link" data-res="${r}">${esc(RN(r))}</span></td><td class="num">${fmtFull(need)}</td><td class="num">${fmtFull(x.a)}</td><td class="num">${x.d ? fmt(x.d) : '—'}</td>
         <td class="num ${lack > 0 ? 'short' : 'okc'}">${lack > 0 ? fmtFull(lack) : '足夠'}</td><td class="num">${lack > 0 ? dur(t) : '—'}</td><td>${note}</td></tr>`;
     });
     h += '</table></div>';
+    h += `<h4 class="grp">上限不足的補救</h4>` + renderCapFix(tot, big, 'data-res');
   }
   h += `<p class="note">步驟由研究樹的前置關係與遊戲重置條件自動推出；「已完成」依存檔判斷。成本已套用你的特質、政府等修正。只涵蓋一般路線。</p></section>`;
   return h;
@@ -995,6 +1260,11 @@ function digest(g){
     Object.keys(o).forEach(k => { if (o[k] && typeof o[k] === 'object' && 'count' in o[k]){ s.counts[sec + ':' + k] = o[k].count || 0; if ('on' in o[k]) s.on[sec + ':' + k] = o[k].on || 0; } });
   });
   Object.keys(RES).forEach(r => { const x = g.resource && g.resource[r]; if (x) s.res[r] = {a: x.amount || 0, m: x.max || 0, d: x.diff || 0, v: x.display !== false}; });
+  // 箱子：每種資源分配了幾個、手上空箱與上限（Crates.max 已扣掉分配出去的）
+  const gr = g.resource || {};
+  s.stor = {cr: {}, co: {}, stack: []};
+  Object.keys(gr).forEach(r => { const x = gr[r]; if (!RES[r] || !x || !x.stackable) return; s.stor.stack.push(r); if (x.crates) s.stor.cr[r] = x.crates; if (x.containers) s.stor.co[r] = x.containers; });
+  ['Crates', 'Containers'].forEach(k => { const x = gr[k] || {}; s.stor[k] = {a: x.amount || 0, m: x.max || 0, v: !!x.display}; });
   const R = g.race || {};
   Object.keys(D.tv).concat(['no_crispr','iron_wood','smoldering','inflation','rejuvenated','kindling_kindred']).forEach(k => { if (R[k] !== undefined && R[k] !== false) s.race[k] = R[k]; });
   s.flags = Object.keys(R).filter(k => R[k] === true || (typeof R[k] === 'number' && R[k] > 0));
@@ -1010,10 +1280,11 @@ function digest(g){
   s.govType = g.civic && g.civic.govern ? g.civic.govern.type : null;
   s.gov = R.governor && R.governor.g ? R.governor.g.bg : null;
   const ach = (g.stats && g.stats.achieve) || {};
-  ['banana','heavyweight'].forEach(k => { if (ach[k]) s.achieve[k] = ach[k].l || 0; });
+  ['banana','heavyweight','blackhole'].forEach(k => { if (ach[k]) s.achieve[k] = ach[k].l || 0; });
   s.ascended = ach.ascended || null; s.sludge = ach.extinct_sludge || null;
   const pre = g.prestige || {};
   s.harmony = pre.Harmony ? pre.Harmony.count : 0; s.dark = pre.Dark ? pre.Dark.count : 0;
+  s.plasmid = pre.Plasmid ? pre.Plasmid.count : 0; s.anti = pre.AntiPlasmid ? pre.AntiPlasmid.count : 0; s.phage = pre.Phage ? pre.Phage.count : 0;
   s.ptrait = (g.city && g.city.ptrait) || [];
   s.day = g.stats ? g.stats.days : null; s.version = g.version;
   return s;
@@ -1021,7 +1292,7 @@ function digest(g){
 function statLine(){
   const el = document.getElementById('saveStat');
   if (!SV){ el.textContent = '尚未匯入存檔（成本以「無任何加成」的基準計算）'; return; }
-  const traits = Object.keys(SV.race).filter(k => D.tv[k]).map(k => D.tv[k].name);
+  const traits = Object.keys(SV.race).filter(k => D.tv[k] && k !== 'pack_rat').map(k => D.tv[k].name);
   el.textContent = `${SV.auto ? '已自動套用（另一頁匯入的存檔）' : '已匯入'}：v${SV.version || '?'}，種族 ${SV.species || '?'}，第 ${SV.day ?? '?'} 天${traits.length ? '，成本相關特質：' + traits.join('、') : ''}`;
 }
 document.getElementById('btnImport').addEventListener('click', () => document.getElementById('impBox').classList.toggle('show'));
@@ -1049,7 +1320,7 @@ if (!RES[CUR] && CUR !== 'advice') CUR = 'Iron';
 // 另一個頁面匯入了較新的存檔 → 自動套用
 (function(){
   const sh = getShared();
-  if (sh && sh.s && (!SV || (SV.ts || 0) < sh.t)){
+  if (sh && sh.s && (!SV || (SV.ts || 0) < sh.t || !SV.stor)){   // 舊版匯入資料沒有箱子資訊 → 重新解析
     try { SV = digest(decodeSave(sh.s)); SV.ts = sh.t; saveSV(); SV.auto = 1; } catch(e){}
   }
 })();

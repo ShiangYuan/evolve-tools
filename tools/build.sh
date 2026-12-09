@@ -17,6 +17,7 @@ python3 -I "$T/races/update_races.py" "$CACHE/race_traits.json" "$ROOT/races.htm
 # resource encyclopedia
 cd "$WORK"
 python3 -I "$T/resources/extract.py"   out.json  >/dev/null
+python3 -I "$T/resources/storage.py"   stor.json >/dev/null
 python3 -I "$T/resources/prod.py"      prod.json >/dev/null
 python3 -I "$T/resources/effects.py"   eff.json  >/dev/null
 python3 -I "$T/resources/build_data.py" data.json >/dev/null
