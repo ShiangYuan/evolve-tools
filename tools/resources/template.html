@@ -126,7 +126,7 @@ footer{margin-top:30px;font-size:12px;color:var(--mute)}
   <main>
     <div id="impBox">
       <b>匯入 Evolve 存檔</b>
-      <p class="note">遊戲內「設定 → 匯出」複製字串貼上，或選擇匯出的 .txt。只在這個頁面裡解析，不會上傳。匯入後會帶入：各建築數量、資源庫存與上限、已完成研究、以及影響成本的特質／基因／政府／總督等。</p>
+      <p class="note">遊戲內「設定 → 匯出」複製字串貼上，或選擇匯出的 .txt。只在這個頁面裡解析，不會上傳。匯入一次，種族路線表頁面也會自動套用。匯入後會帶入：各建築數量、資源庫存與上限、已完成研究、以及影響成本的特質／基因／政府／總督等。</p>
       <textarea id="impText" placeholder="貼上存檔字串"></textarea>
       <div class="row">
         <input type="file" id="impFile" accept=".txt,text/plain">
@@ -830,16 +830,22 @@ function statLine(){
   const el = document.getElementById('saveStat');
   if (!SV){ el.textContent = '尚未匯入存檔（成本以「無任何加成」的基準計算）'; return; }
   const traits = Object.keys(SV.race).filter(k => D.tv[k]).map(k => D.tv[k].name);
-  el.textContent = `已匯入：v${SV.version || '?'}，種族 ${SV.species || '?'}，第 ${SV.day ?? '?'} 天${traits.length ? '，成本相關特質：' + traits.join('、') : ''}`;
+  el.textContent = `${SV.auto ? '已自動套用（另一頁匯入的存檔）' : '已匯入'}：v${SV.version || '?'}，種族 ${SV.species || '?'}，第 ${SV.day ?? '?'} 天${traits.length ? '，成本相關特質：' + traits.join('、') : ''}`;
 }
 document.getElementById('btnImport').addEventListener('click', () => document.getElementById('impBox').classList.toggle('show'));
 document.getElementById('impClose').addEventListener('click', () => document.getElementById('impBox').classList.remove('show'));
-document.getElementById('btnClear').addEventListener('click', () => { SV = null; saveSV(); renderAll(); });
+/* ---- 兩個頁面共用的存檔（同一網址下的 localStorage） ---- */
+const SHARED_KEY = 'evolve-tools-save';
+const getShared = () => { try { return JSON.parse(localStorage.getItem(SHARED_KEY)) || null; } catch(e){ return null; } };
+const putShared = txt => { const t = Date.now(); try { localStorage.setItem(SHARED_KEY, JSON.stringify({t, s: txt.trim()})); } catch(e){} return t; };
+const dropShared = () => { try { localStorage.removeItem(SHARED_KEY); } catch(e){} };
+document.getElementById('btnClear').addEventListener('click', () => { if (!confirm('清除匯入的存檔？（種族路線表頁面也會一起清除）')) return; SV = null; saveSV(); dropShared(); renderAll(); });
 document.getElementById('impFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) f.text().then(t => document.getElementById('impText').value = t); });
 document.getElementById('impGo').addEventListener('click', () => {
   const msg = document.getElementById('impMsg');
   try {
-    SV = digest(decodeSave(document.getElementById('impText').value)); saveSV(); renderAll();
+    const txt = document.getElementById('impText').value;
+    SV = digest(decodeSave(txt)); SV.ts = putShared(txt); saveSV(); renderAll();
     const nb = Object.values(SV.counts).filter(x => x > 0).length;
     setTimeout(() => document.getElementById('impBox').classList.remove('show'), 1500);
     msg.className = 'ok'; msg.textContent = `✔ 已套用：${nb} 種建築有數量、${Object.keys(SV.res).length} 種資源庫存、政府 ${SV.govType || '—'}${SV.gov ? '、總督背景 ' + SV.gov : ''}。`;
@@ -848,6 +854,13 @@ document.getElementById('impGo').addEventListener('click', () => {
 
 function renderAll(){ statLine(); renderList(); renderDetail(); if (OPEN) { OPEN.n0 = count(OPEN.b); renderDrawer(); } }
 if (!RES[CUR] && CUR !== 'advice') CUR = 'Iron';
+// 另一個頁面匯入了較新的存檔 → 自動套用
+(function(){
+  const sh = getShared();
+  if (sh && sh.s && (!SV || (SV.ts || 0) < sh.t)){
+    try { SV = digest(decodeSave(sh.s)); SV.ts = sh.t; saveSV(); SV.auto = 1; } catch(e){}
+  }
+})();
 renderAll();
 </script>
 </body>

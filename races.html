@@ -140,7 +140,7 @@ footer{margin-top:36px;font-size:12.5px;color:var(--mute);border-top:1px solid v
 <main>
 <div id="impBox">
   <b>匯入 Evolve 存檔，自動勾選先決條件與玩過的種族</b>
-  <p class="note" style="margin:4px 0 8px">遊戲內 <code>設定</code> → <code>匯出</code> 複製那串文字貼到下面，或選擇「匯出到檔案」存下來的 .txt。只在這個頁面裡解析，不會上傳到任何地方。</p>
+  <p class="note" style="margin:4px 0 8px">遊戲內 <code>設定</code> → <code>匯出</code> 複製那串文字貼到下面，或選擇「匯出到檔案」存下來的 .txt。只在這個頁面裡解析，不會上傳到任何地方。匯入一次，資源百科頁面也會自動套用。</p>
   <textarea id="impText" placeholder="貼上存檔字串（N4Ig... 開頭的那一長串）"></textarea>
   <div class="row">
     <label><input type="file" id="impFile" accept=".txt,text/plain"> </label>
@@ -420,9 +420,14 @@ document.getElementById('impFile').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f) return;
   f.text().then(t => { document.getElementById('impText').value = t; });
 });
+/* ---- 兩個頁面共用的存檔（同一網址下的 localStorage） ---- */
+const SHARED_KEY = 'evolve-tools-save';
+const getShared = () => { try { return JSON.parse(localStorage.getItem(SHARED_KEY)) || null; } catch(e){ return null; } };
+const putShared = txt => { const t = Date.now(); try { localStorage.setItem(SHARED_KEY, JSON.stringify({t, s: txt.trim()})); } catch(e){} return t; };
+const dropShared = () => { try { localStorage.removeItem(SHARED_KEY); } catch(e){} };
 document.getElementById('impGo').addEventListener('click', () => {
   const msg = document.getElementById('impMsg');
-  try { msg.className = 'ok'; msg.textContent = applySave(decodeSave(document.getElementById('impText').value)); }
+  try { const txt = document.getElementById('impText').value; const out = applySave(decodeSave(txt)); S.impT = putShared(txt); save(); msg.className = 'ok'; msg.textContent = out; }
   catch(err){ msg.className = 'err'; msg.textContent = '✘ 解析失敗：' + err.message; }
 });
 
@@ -559,8 +564,20 @@ document.addEventListener('change', e => {
 });
 document.getElementById('btnReset').addEventListener('click', () => {
   if (!confirm('確定清除所有勾選？')) return;
-  S = JSON.parse(JSON.stringify(DEFAULT_STATE)); S.noext = {}; save(); renderAll();
+  const keepT = S.impT; S = JSON.parse(JSON.stringify(DEFAULT_STATE)); S.noext = {}; S.impT = keepT; save(); renderAll();
 });
+// 另一個頁面匯入了較新的存檔 → 自動套用
+(function(){
+  const sh = getShared();
+  if (sh && sh.s && (S.impT || 0) < sh.t){
+    try {
+      const out = applySave(decodeSave(sh.s)); S.impT = sh.t; save();
+      const msg = document.getElementById('impMsg'); msg.className = 'ok';
+      msg.textContent = '（已自動套用資源百科頁面匯入的存檔）\n' + out;
+      document.getElementById('impBox').classList.add('show');
+    } catch(e){}
+  }
+})();
 renderAll();
 </script>
 </body>
