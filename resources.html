@@ -691,7 +691,11 @@ function resState(){
     if (x.m > 0 && x.a >= x.m * ADV.full / 100) full.push(r);
     if ((x.d < 0) || (x.m > 0 && x.a < x.m * ADV.low / 100 && x.m > 0)) low.push(r);
   });
-  return {full, low: low.filter(r => !full.includes(r))};
+  // 排序：每秒產量 ÷ 上限（每秒填滿／耗掉上限的比例）
+  const ratio = r => { const x = SV.res[r]; return x.m > 0 ? x.d / x.m : x.d; };
+  full.sort((a, b) => ratio(b) - ratio(a));                       // 溢出最快的在前
+  const lows = low.filter(r => !full.includes(r)).sort((a, b) => ratio(a) - ratio(b));   // 消耗最快的在前
+  return {full, low: lows};
 }
 // score: how much of the cost lands on full resources (relative to their cap) vs. drains other stocks
 function scoreCost(c, full){
@@ -741,12 +745,13 @@ function renderAdvice(){
   if (!SV) return h + `<section class="sec"><p class="empty">請先按右上角「匯入存檔」，這頁會依你的存檔找出滿倉與枯竭的資源並給建議。</p></section>`;
   const {full, low} = resState();
   const rate = x => x.d ? `${x.d > 0 ? '+' : ''}${fmt(x.d)}/秒` : '';
+  const pct = x => x.m > 0 && x.d ? `（${x.d > 0 ? '+' : ''}${(x.d / x.m * 100).toFixed(x.d / x.m * 100 >= 1 || x.d / x.m * 100 <= -1 ? 1 : 3)}% 上限/秒）` : '';
   h += `<div class="ctrl" style="margin-top:8px"><label>滿倉門檻 <input type="number" id="advFull" min="50" max="100" value="${ADV.full}">%</label><label>低庫存門檻 <input type="number" id="advLow" min="0" max="50" value="${ADV.low}">%</label><span class="dim">枯竭 = 每秒淨變化為負，或庫存低於上限的低庫存門檻；遊戲內還沒解鎖（資源欄看不到）的資源不列入。滿倉推薦只列現在買得起的；枯竭的補救建議買不起的也會列出，並標出還缺多少。</span></div>`;
   // ---- 1. full
   h += `<section class="sec"><h3><span class="n">1</span>滿倉資源 <span class="chip">${full.length}</span></h3>`;
   if (!full.length) h += `<p class="empty">目前沒有資源達到 ${ADV.full}% 上限。</p>`;
   else {
-    h += `<div class="chips">${full.map(r => `<span class="chip ok"><span class="link" data-go="${r}">${esc(RN(r))}</span> ${fmt(SV.res[r].a)}/${fmt(SV.res[r].m)} ${rate(SV.res[r])}</span>`).join('')}</div>`;
+    h += `<div class="chips">${full.map(r => `<span class="chip ok"><span class="link" data-go="${r}">${esc(RN(r))}</span> ${fmt(SV.res[r].a)}/${fmt(SV.res[r].m)} ${rate(SV.res[r])}${pct(SV.res[r])}</span>`).join('')}</div><p class="note">依「每秒產量 ÷ 上限」由大到小排列，越前面溢出越快。</p>`;
     const bRows = candidateRows(D.b.filter(bldAvailable), full, false);
     const tRows = candidateRows(D.t.filter(techAvailable), full, true);
     h += `<h4 class="grp">推薦建築（依「用掉滿倉資源的比例」排序，點列可開成本計算器）</h4>` + advTable(bRows, false, 15);
@@ -756,10 +761,11 @@ function renderAdvice(){
   // ---- 2. low
   h += `<section class="sec"><h3><span class="n">2</span>枯竭資源 <span class="chip">${low.length}</span></h3>`;
   if (!low.length) h += `<p class="empty">目前沒有資源在減少或低於 ${ADV.low}% 上限。</p>`;
+  else h += `<p class="note">依「每秒變化 ÷ 上限」排列，消耗越快（負得越多）越前面。</p>`;
   low.forEach(r => {
     const x = SV.res[r];
     const eta = x.d < 0 && x.a > 0 ? x.a / -x.d : null;
-    h += `<h4 class="grp" style="font-size:15px"><span class="link" data-go="${r}">${esc(RN(r))}</span> <span class="chip b">${fmt(x.a)}${x.m > 0 ? '/' + fmt(x.m) : ''} ${rate(x)}</span>${eta ? ` <span class="dim" style="font-weight:400">約 ${eta >= 3600 ? (eta/3600).toFixed(1) + ' 小時' : eta >= 60 ? Math.round(eta/60) + ' 分鐘' : Math.round(eta) + ' 秒'}後見底</span>` : ''}</h4>`;
+    h += `<h4 class="grp" style="font-size:15px"><span class="link" data-go="${r}">${esc(RN(r))}</span> <span class="chip b">${fmt(x.a)}${x.m > 0 ? '/' + fmt(x.m) : ''} ${rate(x)}${pct(x)}</span>${eta ? ` <span class="dim" style="font-weight:400">約 ${eta >= 3600 ? (eta/3600).toFixed(1) + ' 小時' : eta >= 60 ? Math.round(eta/60) + ' 分鐘' : Math.round(eta) + ' 秒'}後見底</span>` : ''}</h4>`;
     const hp = helpersFor(r);
     const mk = (x, n) => { const c = costsAt(x, n, new Set()); const ok = affordable(c);
       const lack = Object.entries(c).filter(([k, v]) => v && !(SV.res[k] && SV.res[k].a >= v)).map(([k, v]) => [k, v - (SV.res[k] ? SV.res[k].a : 0)]);
