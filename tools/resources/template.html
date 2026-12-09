@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evolve 資源百科</title>
+<style>
+:root{
+  --bg:#f5f4ef; --card:#fffefb; --ink:#26241f; --mute:#6f6b60; --line:#dedacd; --soft:#ece9dd;
+  --ok:#2f7d4f; --okbg:#e5f3ea; --bad:#b4452f; --badbg:#fbe8e3; --accent:#2b6a82; --accentbg:#e3eff4; --warn:#9a6a12; --warnbg:#fbf0d8;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.6 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+header.top{position:sticky;top:0;z-index:20;background:#26241f;color:#f5f4ef;padding:8px 18px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+header.top h1{font-size:17px;margin:0}
+header.top .stat{font-size:12.5px;opacity:.9}
+header.top a.nav{color:#ffd98a;font-size:12.5px;text-decoration:none;margin-right:4px}
+header.top a.nav:hover{text-decoration:underline}
+header.top button{font:inherit;font-size:12.5px;background:#3a372f;color:#f5f4ef;border:1px solid #57534a;border-radius:6px;padding:3px 10px;cursor:pointer}
+header.top button:hover{background:#4b473d}
+.spacer{flex:1}
+.layout{display:grid;grid-template-columns:230px 1fr;gap:0;min-height:calc(100% - 46px)}
+aside{border-right:1px solid var(--line);background:#efede5;padding:10px 10px 40px;position:sticky;top:46px;height:calc(100vh - 46px);overflow:auto}
+aside input{width:100%;font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+aside h4{margin:12px 4px 4px;font-size:12px;color:var(--mute);font-weight:600;letter-spacing:.05em}
+.rl{display:flex;justify-content:space-between;gap:6px;padding:3px 8px;border-radius:6px;cursor:pointer;font-size:13.5px}
+.rl:hover{background:var(--soft)}
+.rl.on{background:var(--accent);color:#fff}
+.rl.adv{font-weight:700;margin-top:8px}
+.rl small{font-size:11px;opacity:.75;white-space:nowrap}
+main{padding:16px 22px 80px;min-width:0}
+.rhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.rhead h2{margin:0;font-size:24px}
+.rhead .id{color:var(--mute);font-size:13px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
+.chip{font-size:12px;border-radius:10px;padding:0 8px;background:var(--soft)}
+.chip.tg{white-space:nowrap;display:inline-block;margin:1px 0 1px 4px}
+.chip.a{background:var(--accentbg);color:var(--accent)}
+.chip.ok{background:var(--okbg);color:var(--ok)}
+.chip.w{background:var(--warnbg);color:var(--warn)}
+.chip.b{background:var(--badbg);color:var(--bad)}
+section.sec{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-top:14px}
+section.sec>h3{margin:0 0 8px;font-size:16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+section.sec>h3 .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px}
+.note{color:var(--mute);font-size:12.5px;margin:2px 0 8px}
+.empty{color:var(--mute);font-size:13px;font-style:italic}
+.item{border-top:1px dashed var(--line);padding:6px 0}
+.item:first-of-type{border-top:0}
+.item .t{font-weight:600}
+.item .s{font-size:12.5px;color:var(--mute);white-space:pre-line}
+.subs{margin:3px 0 0 14px;display:flex;flex-wrap:wrap;gap:4px}
+.subs .chip{font-size:11.5px}
+details.code{margin-top:3px}
+details.grpd{margin-top:3px}
+details.grpd summary{font-size:12.5px;color:var(--accent);cursor:pointer;width:max-content}
+details.grpd ol{margin:4px 0 2px;padding-left:22px;font-size:13px}
+details.grpd li{margin:3px 0}
+details.grpd li .s{font-size:12.5px;color:var(--mute)}
+details.code summary{font-size:12px;color:var(--accent);cursor:pointer;width:max-content}
+details.code pre{margin:4px 0 2px;background:#2b2924;color:#efe9d8;border-radius:6px;padding:7px 9px;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
+details.code pre .c{color:#9fd3a8}
+ul.blist{margin:2px 0 6px;padding-left:20px;font-size:13.5px}
+ul.blist li{margin:3px 0}
+a.wk{color:var(--accent);text-decoration:none;border-bottom:1px dotted var(--accent)}
+a.wk:hover{border-bottom-style:solid}
+a.wk::after{content:"↗";font-size:10px;margin-left:1px;opacity:.6}
+h4.grp{margin:12px 0 4px;font-size:13.5px;color:var(--accent)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--mute);font-weight:600;background:#f7f5ee}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.bld{cursor:pointer}
+tr.bld:hover td{background:#f7f3e6}
+.tw{overflow-x:auto}
+.short{color:var(--bad);font-weight:600}
+.okc{color:var(--ok)}
+.cap{color:var(--warn)}
+.dim{color:var(--mute)}
+.ctrl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;margin:0 0 6px}
+.ctrl input[type=number]{width:72px;font:inherit;font-size:13px;padding:2px 6px;border:1px solid var(--line);border-radius:6px}
+.ctrl label{display:flex;gap:4px;align-items:center}
+/* drawer */
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(640px,100%);background:var(--card);border-left:1px solid var(--line);box-shadow:-8px 0 30px rgba(0,0,0,.15);z-index:40;transform:translateX(105%);transition:transform .18s;display:flex;flex-direction:column}
+#drawer.open{transform:none}
+#drawer .dh{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
+#drawer .dh h3{margin:0;font-size:18px}
+#drawer .db{padding:12px 16px;overflow:auto;flex:1}
+#drawer .x{margin-left:auto;font:inherit;border:0;background:var(--soft);border-radius:6px;padding:2px 10px;cursor:pointer}
+
+#shade{position:fixed;inset:0;background:rgba(0,0,0,.15);z-index:35;display:none}
+#shade.open{display:block}
+/* import */
+#impBox{display:none;background:var(--card);border:1px solid var(--accent);border-radius:10px;padding:12px 16px;margin:0 0 12px}
+#impBox.show{display:block}
+#impBox textarea{width:100%;height:80px;font:12px/1.4 ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:6px;padding:6px}
+#impBox .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:13px}
+#impBox button{font:inherit;font-size:13px;background:var(--accent);color:#fff;border:0;border-radius:6px;padding:4px 14px;cursor:pointer}
+#impBox button.sec2{background:var(--soft);color:var(--ink)}
+#impMsg{font-size:13px;margin-top:6px;white-space:pre-line}
+#impMsg.err{color:var(--bad)} #impMsg.ok{color:var(--ok)}
+.link{color:var(--accent);cursor:pointer;text-decoration:underline dotted}
+footer{margin-top:30px;font-size:12px;color:var(--mute)}
+@media (max-width:760px){
+  .layout{grid-template-columns:1fr}
+  aside{position:static;height:auto;max-height:240px;border-right:0;border-bottom:1px solid var(--line)}
+  main{padding:12px 12px 60px}
+  th{top:0}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Evolve 資源百科</h1>
+  <a class="nav" href="./">工具首頁</a><a class="nav" href="races.html">種族路線表</a>
+  <span class="stat" id="saveStat">尚未匯入存檔（成本以「無任何加成」的基準計算）</span>
+  <span class="spacer"></span>
+  <button id="btnImport">匯入存檔</button>
+  <button id="btnClear" title="清除已匯入的存檔資料">清除存檔資料</button>
+</header>
+<div class="layout">
+  <aside>
+    <input id="q" placeholder="搜尋資源…">
+    <div id="rlist"></div>
+  </aside>
+  <main>
+    <div id="impBox">
+      <b>匯入 Evolve 存檔</b>
+      <p class="note">遊戲內「設定 → 匯出」複製字串貼上，或選擇匯出的 .txt。只在這個頁面裡解析，不會上傳。匯入後會帶入：各建築數量、資源庫存與上限、已完成研究、以及影響成本的特質／基因／政府／總督等。</p>
+      <textarea id="impText" placeholder="貼上存檔字串"></textarea>
+      <div class="row">
+        <input type="file" id="impFile" accept=".txt,text/plain">
+        <span class="spacer"></span>
+        <button id="impGo">解析並套用</button><button class="sec2" id="impClose">關閉</button>
+      </div>
+      <div id="impMsg"></div>
+    </div>
+    <div id="detail"></div>
+    <footer>
+      資料靜態解析自 Evolve 官方原始碼（GitHub pmotschmann/Evolve，__DATE__ 讀取）：<code>actions.js</code>（地表建築）、<code>space.js</code>（太陽系／星際／仙女座）、<code>tech.js</code>（研究）、<code>main.js</code>（產量明細）、<code>resources.js</code>、<code>industry.js</code>、<code>prod.js</code>、<code>functions.js</code>（成本公式與修正）。名稱用繁中語系檔。範圍：一般路線（不含地獄維度、真實之路、伊甸、ARPA）。若與你的遊戲版本有差，請以遊戲畫面為準。
+    </footer>
+  </main>
+</div>
+<div id="shade"></div>
+<div id="drawer"><div class="dh"><div id="dTitle"></div><button class="x" id="dClose">關閉</button></div><div class="db" id="dBody"></div></div>
+
+<script>
+/* lz-string 1.5.0 (MIT, pieroxy) — 用來解壓 Evolve 匯出存檔 */
+__LZ__
+</script>
+<script>
+const D = __DATA__;
+const RES = Object.fromEntries(D.res.map(r => [r.id, r]));
+const RN = id => (RES[id] && RES[id].n) || D.names[id] || id;
+const esc = s => String(s ?? '').replace(/%\d/g, '…').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const fmt = n => {
+  if (n == null || isNaN(n)) return '—';
+  const a = Math.abs(n);
+  if (a >= 1e12) return (n/1e12).toFixed(2).replace(/\.?0+$/,'') + 'T';
+  if (a >= 1e9) return (n/1e9).toFixed(2).replace(/\.?0+$/,'') + 'B';
+  if (a >= 1e6) return (n/1e6).toFixed(2).replace(/\.?0+$/,'') + 'M';
+  if (a >= 1e4) return (n/1e3).toFixed(1).replace(/\.0$/,'') + 'K';
+  return (Math.round(n * 100) / 100).toLocaleString();
+};
+const fmtFull = n => n == null || isNaN(n) ? '—' : Math.round(n).toLocaleString();
+
+/* ---------- 研究索引：reqs → 研究名稱 ---------- */
+const GRANT = {};
+D.t.forEach(t => { if (t.g) GRANT[t.g[0] + ':' + t.g[1]] = t; });
+const reqText = reqs => Object.entries(reqs || {}).map(([k, v]) => { const t = GRANT[k + ':' + v]; return t ? t.t : `${k} ${v}`; });
+
+/* ---------- 存檔狀態 ---------- */
+const KEY = 'evolve-res-wiki-v1';
+let SV = null;
+try { SV = JSON.parse(localStorage.getItem(KEY)) || null; } catch(e) {}
+const saveSV = () => { try { SV ? localStorage.setItem(KEY, JSON.stringify(SV)) : localStorage.removeItem(KEY); } catch(e) {} };
+const race = k => SV && SV.race ? SV.race[k] : undefined;
+const tech = k => (SV && SV.tech && SV.tech[k]) || 0;
+const tv = (t, i) => {   // trait var at the race's rank
+  const T = D.tv[t]; if (!T) return 0;
+  const r = race(t); const key = String(r && T[String(r)] ? r : 1);
+  return (T[key] || T['1'] || [])[i] || 0;
+};
+const tvAt = (t, rank, i) => { const T = D.tv[t]; return T ? ((T[String(rank)] || T['1'] || [])[i] || 0) : 0; };
+const count = b => SV && SV.counts ? (SV.counts[b.uid] || 0) : 0;
+const onCount = b => SV && SV.on ? (SV.on[b.uid] || 0) : 0;
+const govBg = () => SV && SV.gov ? SV.gov : null;   // 總督背景
+const govGenes3 = () => SV && SV.genes && SV.genes.governor >= 3;
+const govActive = trait => {
+  const bg = govBg(); if (!bg) return false;
+  const map = {criminal:['noquestions'], bluecollar:['pragmatist','dirty_jobs'], noble:['extravagant'], bureaucrat:['organizer']};
+  if (!(map[bg] || []).includes(trait)) return false;
+  const g3 = govGenes3();
+  return {noquestions:0.005, pragmatist:2, dirty_jobs:0.015, extravagant: g3 ? 8 : 10, organizer:1}[trait];
+};
+
+function harmonyEffect(){
+  if (!SV || !SV.harmony || !SV.ascended) return 0;
+  const aff = {heavy:'h', antimatter:'a', evil:'e', micro:'m', magic:'mg'}[SV.universe] || 'l';
+  const boost = (SV.ascended[aff] || 0) * SV.harmony;
+  return boost > 0 ? +((Math.log(50 + boost) - 3.912023005428146) * 0.01).toFixed(5) : 0;
+}
+function microDark(flag){
+  if (!SV || SV.universe !== 'micro') return 0;
+  let dark = SV.dark || 0; const harmony = SV.harmony || 0; const sludge = (SV.sludge && SV.sludge.m) || 0;
+  if (harmony > 0) dark *= 1 + harmony * 0.01;
+  dark = flag ? 0.01 + (Math.log(100 + dark) - 4.605170185988092) / 35 : 0.02 + (Math.log(100 + dark) - 4.605170185988092) / 20;
+  if (sludge) dark *= 1 + sludge * 0.03;
+  return +Math.min(dark, flag ? 0.04 : 0.06).toFixed(5);
+}
+
+/* 成本倍率修正（costMultiplier / spaceCostMultiplier） */
+function effMult(f, notes){
+  let m = f.m;
+  (f.mm || []).forEach(tag => {
+    if (tag === 'banana' && SV && SV.achieve && SV.achieve.banana >= 5) { m -= 0.01; notes.add('香蕉共和國 5 星：倍率 −0.01'); }
+    if (tag === 'dirt') { const v = govActive('dirty_jobs'); if (v) { m -= v; notes.add(`總督「髒活」：倍率 −${v}`); } }
+  });
+  const creep = SV && SV.genes ? SV.genes.creep || 0 : 0;
+  const noCrispr = race('no_crispr');
+  if (f.k === 'c'){
+    const md = microDark(false); if (md) { m -= md; notes.add(`微型宇宙：倍率 −${md}`); }
+    if (race('small')) { m -= tv('small', 0); notes.add(`${D.tv.small.name}：倍率 −${tv('small',0)}`); }
+    if (race('large')) { m += tv('large', 0); notes.add(`${D.tv.large.name}：倍率 +${tv('large',0)}`); }
+    if (race('compact')) { m -= tv('compact', 0); notes.add(`${D.tv.compact.name}：倍率 −${tv('compact',0)}`); }
+    if (race('tunneler') && (f.s === 'mine' || f.s === 'coal_mine')) { m -= tv('tunneler', 0); notes.add(`${D.tv.tunneler.name}：倍率 −${tv('tunneler',0)}`); }
+    const hr = tech('housing_reduction');
+    if (hr && (f.s === 'basic_housing' || f.s === 'cottage')) { m -= hr * 0.02; notes.add(`住房減免研究：倍率 −${(hr*0.02).toFixed(2)}`); }
+    if (hr && f.s === 'captive_housing') m -= hr * 0.01;
+    if (f.s === 'basic_housing'){ if (race('solitary')) m -= tv('solitary',0); if (race('pack_mentality')) m += tv('pack_mentality',0); }
+    if (f.s === 'cottage'){ if (race('solitary')) m += tv('solitary',1); if (race('pack_mentality')) m -= tv('pack_mentality',1); }
+    if (f.s === 'apartment' && race('pack_mentality')) m -= tv('pack_mentality',1);
+    if (creep) { const c = creep * (noCrispr ? 0.002 : 0.01); m -= c; notes.add(`基因「蔓延」${creep} 級：倍率 −${+c.toFixed(3)}`); }
+    const nq = govActive('noquestions'); if (nq) { m -= nq; notes.add(`總督「無可奉告」：倍率 −${nq}`); }
+    return Math.max(m, 1.005);
+  } else {
+    const md = microDark(true); if (md) { m -= md; notes.add(`微型宇宙：倍率 −${md}`); }
+    if (creep) { const c = creep * (noCrispr ? 0.002 : 0.01); m -= c; notes.add(`基因「蔓延」${creep} 級：倍率 −${+c.toFixed(3)}`); }
+    if (race('small')) { m -= tv('small', 1); notes.add(`${D.tv.small.name}：倍率 −${tv('small',1)}`); }
+    if (race('compact')) { m -= tv('compact', 1); notes.add(`${D.tv.compact.name}：倍率 −${tv('compact',1)}`); }
+    const h = harmonyEffect(); if (h) { m -= h; notes.add(`和諧水晶：倍率 −${h}`); }
+    const nq = govActive('noquestions'); if (nq) { m -= nq; notes.add(`總督「無可奉告」：倍率 −${nq}`); }
+    return Math.max(m, f.cmin || 1.005);
+  }
+}
+/* 基礎值修正（燃料、住房、蜂群、鐵…） */
+function baseMod(tags, notes){
+  let x = 1;
+  (tags || []).forEach(t => {
+    if (t === 'fuel'){
+      if (SV && SV.universe === 'heavy') { x *= 1.25; notes.add('重力宇宙：燃料 ×1.25 以上（未計暗能量）'); }
+      const md = SV && SV.on ? SV.on['city:mass_driver'] || 0 : 0;
+      if (md) { x *= 0.95 ** md; notes.add(`質量投射器 ${md} 座運轉：燃料 ×${(0.95**md).toFixed(3)}`); }
+      const hw = SV && SV.achieve ? SV.achieve.heavyweight || 0 : 0;
+      if (hw) { x *= 0.96 ** hw; notes.add(`「重量級」成就 ${hw} 星：燃料 ×${(0.96**hw).toFixed(3)}`); }
+      if (SV && SV.ptrait && SV.ptrait.includes('dense')) { const v = race('rejuvenated') ? 1.35 : 1.2; x *= v; notes.add(`高密度星球：燃料 ×${v}`); }
+      if (race('heavy')) { x *= 1 + tv('heavy',0)/100; notes.add(`${D.tv.heavy.name}：燃料 +${tv('heavy',0)}%`); }
+    }
+    if (t === 'ifuel'){
+      if (SV && SV.universe === 'heavy') { x *= 1.2; notes.add('重力宇宙：燃料 ×1.2 以上（未計暗能量）'); }
+      const hw = SV && SV.achieve ? SV.achieve.heavyweight || 0 : 0;
+      if (hw) { x *= 0.96 ** hw; notes.add(`「重量級」成就 ${hw} 星：燃料 ×${(0.96**hw).toFixed(3)}`); }
+      if (race('heavy')) { x *= 1 + tv('heavy',0)/100; notes.add(`${D.tv.heavy.name}：燃料 +${tv('heavy',0)}%`); }
+    }
+    if (t === 'house' && tech('space_housing')) { x *= 0.8 ** tech('space_housing'); notes.add(`太空住房研究：×${(0.8**tech('space_housing')).toFixed(3)}`); }
+    if (t === 'iron' && tech('solar') >= 5) { const on = SV && SV.on ? SV.on['space:iron_ship'] || 0 : 0; if (on) { x *= 0.95 ** on; notes.add(`鐵礦船 ${on} 艘運轉：×${(0.95**on).toFixed(3)}`); } }
+    if (t === 'swarm'){
+      const n = SV && SV.counts ? SV.counts['space:swarm_plant'] || 0 : 0;
+      if (n){ const r = tech('swarm') ? 0.88 : 0.94; x *= r ** n; notes.add(`蜂群工廠 ${n} 座：×${(r**n).toFixed(4)}${tech('swarm') >= 3 ? '（未計量子等級的額外減免）' : ''}`); }
+    }
+    if (t === 'stubborn' && race('stubborn')) {
+      x *= 1 + tv('stubborn',0)/100; notes.add(`${D.tv.stubborn.name}：知識 +${tv('stubborn',0)}%`);
+      const ur = race('untrustworthy') || 1; const uv = tvAt('untrustworthy', ur, 0); x *= 1 + uv/100;   // 原始碼 switch 沒有 break，會連帶套用
+    }
+  });
+  return x;
+}
+/* 單一成本項的原始值（adjustCosts 之前） */
+function rawCost(e, n, notes){
+  if (e.z && n < e.z) return 0;
+  if (e.f){
+    const f = e.f, m = effMult(f, notes);
+    const base = f.b * baseMod(e.n, notes);
+    return Math.round((m ** n) * base) * (f.x || 1) + (f.a || 0);
+  }
+  if (e.v != null) return e.v * baseMod(e.n, notes);
+  return NaN;
+}
+/* 整組成本經過 adjustCosts 管線（照 functions.js 順序） */
+const CRAFTED = ['Plywood','Brick','Wrought_Iron','Sheet_Metal','Mythril','Aerogel','Nanoweave','Scarletite','Quantium'];
+const SPECIAL = ['Structs','Knowledge','Custom','Soul_Gem','Plasmid','Phage','Dark','Harmony','Blood_Stone','Artifact','Supercoiled','Corrupt_Gem','Codex','Demonic_Essence','Horseshoe'];
+function costsAt(obj, n, notes){
+  let c = {};
+  Object.entries(obj.c).forEach(([r, e]) => { if (RES[r] || r === 'Money' || r === 'Knowledge') c[r] = rawCost(e, n, notes); });
+  const R = Math.round;
+  if (race('bloated')){ const k = 1 + tv('bloated',0)/100; ['Food','Lumber','Stone','Furs','Copper','Iron','Aluminium','Cement','Coal','Steel','Titanium','Alloy','Polymer','Iridium'].forEach(r => { if (r in c) c[r] *= k; }); notes.add(`${D.tv.bloated.name}：基礎材料 +${tv('bloated',0)}%`); }
+  if (race('inflation') && 'Money' in c){ const k = 1 + race('inflation')/75; c.Money = R(c.Money * k); notes.add(`通貨膨脹：資金 ×${k.toFixed(3)}`); }
+  if (SV && SV.govType === 'technocracy'){
+    const ht = tech('high_tech'); const mat = ht >= 16 ? 0 : (ht >= 12 ? 1 : 2);
+    Object.keys(c).forEach(r => { if (r === 'Knowledge') c[r] = R(c[r] * 0.92); else if (r !== 'Money') c[r] = R(c[r] * (1 + mat/100)); });
+    notes.add(`技術官僚：知識 −8%、其他材料 +${mat}%`);
+  }
+  if (race('flier') && ('Stone' in c || 'Cement' in c)){
+    const k = 1 - tv('flier',0)/100;
+    if ('Cement' in c){ c.Stone = 'Stone' in c ? R(c.Stone * k + c.Cement * 1.8 * k) : R(c.Cement * 1.75 * k); delete c.Cement; }
+    else c.Stone = R(c.Stone * k);
+    notes.add(`${D.tv.flier.name}：水泥改用石頭、石頭 −${tv('flier',0)}%`);
+  }
+  if ((race('kindling_kindred') || race('iron_wood')) && ('Lumber' in c || 'Plywood' in c)){
+    const k = 1 + tv('kindling_kindred',0)/100;
+    Object.keys(c).forEach(r => {
+      if (race('kindling_kindred')){ if (r === 'Lumber' || r === 'Plywood') delete c[r]; else c[r] = R(c[r] * k) || 0; }
+      else if (r === 'Plywood') delete c[r];
+    });
+    notes.add(race('kindling_kindred') ? `${D.tv.kindling_kindred.name}：不需木材／膠合板，其他 +${tv('kindling_kindred',0)}%` : '鐵木：不需膠合板');
+  }
+  if (race('smoldering')){
+    const nc = {};
+    Object.keys(c).forEach(r => {
+      if (r === 'Lumber' || r === 'Plywood') nc.Chrysotile = R(c[r] * (r === 'Plywood' ? 2 : 1)) || 0;
+      else if (SPECIAL.includes(r) || r === 'Chrysotile') nc[r] = c[r];
+      else nc[r] = R(c[r] * 0.9);
+    });
+    if (!('Chrysotile' in nc) && 'Money' in c && tech('primitive') >= 3) nc.Chrysotile = c.Money > 0 ? R(c.Money / 50) : 0;
+    c = nc; notes.add('悶燒：木材改用溫石棉、其他 −10%');
+  }
+  if ('Knowledge' in c){
+    let k = c.Knowledge, changed = false;
+    if (race('smart')) { k *= 1 - tv('smart',0)/100; changed = true; notes.add(`${D.tv.smart.name}：知識 −${tv('smart',0)}%`); }
+    if (race('dumb')) { k *= 1 + tv('dumb',0)/100; changed = true; notes.add(`${D.tv.dumb.name}：知識 +${tv('dumb',0)}%`); }
+    const pv = govActive('pragmatist'); if (pv) { k *= 1 + pv/100; changed = true; notes.add(`總督「實用主義」：知識 +${pv}%`); }
+    if (changed) c.Knowledge = R(k);
+  }
+  if ('Cement' in c && tech('cement') >= 2){ const d = tech('cement') >= 3 ? 0.8 : 0.9; c.Cement = R(c.Cement * d) || 0; notes.add(`鋼筋研究：水泥 ×${d}`); }
+  const xv = govActive('extravagant'); if (xv && 'Money' in c){ c.Money = R(c.Money * (1 + xv/100)); notes.add(`總督「奢侈」：資金 +${xv}%`); }
+  if (race('heavy')){ ['Stone','Cement','Wrought_Iron'].forEach(r => { if (r in c) c[r] = R(c[r] * (1 + tv('heavy',1)/100)); }); notes.add(`${D.tv.heavy.name}：石頭／水泥／鍛鐵 +${tv('heavy',1)}%`); }
+  if (SV && SV.govType === 'dictator'){
+    const ht = tech('high_tech'); let mat = ht >= 16 ? 6 : 4; if (govGenes3()) mat += govActive('organizer') ? 4 : 2;
+    ['Lumber','Stone','Furs','Copper','Iron','Aluminium','Cement','Coal'].forEach(r => { if (r in c) c[r] *= 1 - mat/100; });
+    notes.add(`獨裁：基礎材料 −${mat}%`);
+  }
+  if (race('hollow_bones')){ CRAFTED.forEach(r => { if (r in c) c[r] = R(c[r] * (1 - tv('hollow_bones',0)/100)); }); notes.add(`${D.tv.hollow_bones.name}：鍛造材料 −${tv('hollow_bones',0)}%`); }
+  return c;
+}
+const costOne = (obj, n, res) => costsAt(obj, n, new Set())[res];
+function cumCost(obj, from, k){
+  const tot = {}; const notes = new Set();
+  for (let i = 0; i < k; i++){ const c = costsAt(obj, from + i, notes); Object.entries(c).forEach(([r, v]) => tot[r] = (tot[r] || 0) + (v || 0)); }
+  return {tot, notes};
+}
+const isCondOnly = e => !!e.cf || (e.v === 0 && e.cond);
+const formulaText = e => {
+  if (e.unk) return '依狀態／等級而定（無法靜態計算）';
+  if (e.cf) return `特定條件下才需要：${formulaText({f: e.cf})}`;
+  if (e.v === 0 && e.cond) return '特定條件下才需要（例如有蹄種族、魔法宇宙）';
+  if (e.z) return `${formulaText({f: e.f})}（前 ${e.z} 座免費）`;
+  if (e.f) return `${fmtFull(e.f.b)} × ${e.f.m}^數量${e.f.x && e.f.x !== 1 ? ` × ${e.f.x}` : ''}${e.f.a ? (e.f.a > 0 ? ' + ' : ' − ') + fmtFull(Math.abs(e.f.a)) : ''}`;
+  return `固定 ${fmtFull(e.v)}`;
+};
+const NOTE_TXT = {fuel:'燃料成本會受質量投射器、重量級成就、重力宇宙等調整', ifuel:'星際燃料成本會受重量級成就、重力宇宙等調整', house:'受「太空住房」研究減免', iron:'受鐵礦船數量減免', swarm:'受蜂群工廠數量減免', stubborn:'固執特質會增加知識成本', assembly:'受組裝調整'};
+
+/* ---------- 側欄 ---------- */
+let CUR = (location.hash || '').slice(1) || 'Iron';
+function renderList(){
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const root = document.getElementById('rlist'); root.innerHTML = '';
+  root.insertAdjacentHTML('beforeend', `<div class="rl adv ${CUR === 'advice' ? 'on' : ''}" data-r="advice"><span>★ 資源運用建議</span>${SV ? '' : '<small>需匯入</small>'}</div>`);
+  Object.keys(D.catn).forEach(cat => {
+    const rs = D.res.filter(r => r.cat === cat && (!q || r.n.toLowerCase().includes(q) || r.id.toLowerCase().includes(q)));
+    if (!rs.length) return;
+    root.insertAdjacentHTML('beforeend', `<h4>${D.catn[cat]}</h4>`);
+    rs.forEach(r => {
+      const amt = SV && SV.res && SV.res[r.id] ? `<small>${fmt(SV.res[r.id].a)}${SV.res[r.id].m > 0 ? ' / ' + fmt(SV.res[r.id].m) : ''}</small>` : '';
+      root.insertAdjacentHTML('beforeend', `<div class="rl ${r.id === CUR ? 'on' : ''}" data-r="${r.id}"><span>${esc(r.n)}</span>${amt}</div>`);
+    });
+  });
+}
+document.getElementById('rlist').addEventListener('click', e => { const el = e.target.closest('.rl'); if (el) { CUR = el.dataset.r; location.hash = CUR; renderAll(); window.scrollTo(0,0); } });
+document.getElementById('q').addEventListener('input', renderList);
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && (RES[h] || h === 'advice') && h !== CUR){ CUR = h; renderAll(); } });
+
+/* ---------- 公式顯示 ---------- */
+function codeBlock(e){
+  if (!e.trace || !e.trace.length) return e.expr ? `<details class="code"><summary>原始碼公式</summary><pre>${esc(e.expr)}</pre></details>` : '';
+  let extra = '';
+  const ids = new Set();
+  e.trace.concat([e.expr]).forEach(l => (l.match(/production\('(\w+)'/g) || []).forEach(m => ids.add(m.slice(12, -1))));
+  ids.forEach(id => { if (id !== 'psychic_boost' && D.prodfn[id]) extra += `\n<span class="c">// production('${id}') 的定義（prod.js）</span>\n${esc(D.prodfn[id])}`; });
+  return `<details class="code"><summary>原始碼公式</summary><pre><span class="c">// 顯示值：${esc(e.expr)}</span>\n${e.trace.map(esc).join('\n')}${extra}</pre></details>`;
+}
+
+/* ---------- 主要內容 ---------- */
+let N = 1;
+function renderDetail(){
+  if (CUR === 'advice'){ document.getElementById('detail').innerHTML = renderAdvice(); return; }
+  const r = RES[CUR]; if (!r) return;
+  const el = document.getElementById('detail');
+  const sv = SV && SV.res ? SV.res[r.id] : null;
+  let h = `<div class="rhead"><h2>${esc(r.n)}</h2><span class="id">${r.id}</span></div><div class="chips"><span class="chip a">${D.catn[r.cat]}</span>`;
+  if (r.v) h += `<span class="chip">基礎價值 ${r.v}</span>`;
+  h += r.tr ? `<span class="chip">市場可交易：每條路線 ${r.tr}/秒</span>` : (r.cat !== 'crafted' && !['Money','Knowledge'].includes(r.id) ? '<span class="chip">市場不可交易</span>' : '');
+  if (sv) h += `<span class="chip ok">存檔庫存 ${fmtFull(sv.a)}${sv.m > 0 ? ' / ' + fmtFull(sv.m) : ''}${sv.d ? `（${sv.d > 0 ? '+' : ''}${fmt(sv.d)}/秒）` : ''}</span>`;
+  h += '</div>';
+  h += secSources(r) + secBoost(r) + secBuildings(r) + secTechs(r);
+  el.innerHTML = h;
+}
+
+function secSources(r){
+  const P = (D.prod[r.id] || []);
+  let h = `<section class="sec"><h3><span class="n">1</span>獲取渠道</h3><p class="note">「↳」是只加成該生產者的項目。標「僅限」的只在種族有該特質（或在該宇宙）時才會出現；一般情況以沒有標示的為準。</p>`;
+  let any = false;
+  // 生產者（產量明細中以數值顯示的項目）
+  const prods = [];
+  P.forEach(e => { if (e.k === 'v' && !e.sub) prods.push({e, subs: []}); });
+  P.forEach(e => { if (e.sub){ const p = prods.find(x => x.e.l === e.par); if (p && !p.subs.some(s => s.l === e.l)) p.subs.push(e); } });
+  if (prods.length){
+    any = true;
+    const PCAT = [['job','職業'],['bld','建築'],['trait','種族特質'],['other','其他']];
+    const pc = e => ['job','bld','trait'].includes(e.cat) ? e.cat : 'other';
+    PCAT.forEach(([ck, cn]) => {
+    const list = prods.filter(x => pc(x.e) === ck);
+    if (!list.length) return;
+    h += `<h4 class="grp">${cn} <span class="chip">${list.length}</span></h4>`;
+    list.forEach(({e, subs}) => {
+      const cons = (D.cons[e.l] || []).filter(x => x !== r.id);
+      h += `<div class="item"><span class="t">${wl(e.l, e.u)}</span>${rqTxt(e)}${cons.length ? `<span class="s">　會消耗：${cons.map(x => `<span class="link" data-go="${x}">${esc(RN(x))}</span>`).join('、')}</span>` : ''}`;
+      if (subs.length) h += `<div class="subs">${subs.map(s => `<span class="chip">↳ ${esc(s.l)}</span>`).join('')}</div>`;
+      h += '</div>';
+    });
+    });
+  }
+  if (r.craft){
+    any = true;
+    const rec = x => x.map(c => `<span class="link" data-go="${c.r}">${esc(RN(c.r))}</span> ×${c.a}`).join(' ＋ ');
+    h += `<h4 class="grp">鍛造</h4><div class="item"><span class="t">配方（每 1 單位）</span>：${rec(r.craft.n)}${r.craft.f ? `<div class="s">${esc(r.craft.alt)}：${rec(r.craft.f)}</div>` : ''}
+      <div class="s">可由「${esc(D.craftJob)}」職業自動鍛造，或在資源欄手動鍛造。「浪費」特質會增加配方用量；「高人口」特質會降低自動鍛造的配方用量。</div></div>`;
+  }
+  const FMAP = {Money:'Lux', Furs:'Furs', Alloy:'Alloy', Polymer:'Polymer', Nano_Tube:'Nano_Tube', Stanene:'Stanene'};
+  const fk = FMAP[r.id];
+  if (fk && D.frate[fk]){
+    any = true;
+    const fr = D.frate[fk];
+    const IN = {fur:'Furs', money:'Money', polymer:'Polymer', copper:'Copper', aluminium:'Aluminium', oil:'Oil', oil_kk:'Oil', lumber:'Lumber', coal:'Coal', neutronium:'Neutronium', nano:'Nano_Tube'};
+    const rows = Object.entries(fr).filter(([k]) => k !== 'output' && k !== 'demand').map(([k, arr]) => `<tr><td>消耗 ${esc(RN(IN[k] || k))}${k === 'oil_kk' ? '（樹木親和／悶燒種族）' : k === 'lumber' ? '（一般種族改用木材時）' : ''}</td>${arr.map(v => `<td class="num">${v}</td>`).join('')}</tr>`).join('');
+    const out = fr.output ? `<tr><td><b>產出 ${esc(r.n)}</b></td>${fr.output.map(v => `<td class="num"><b>${v}</b></td>`).join('')}</tr>` : `<tr><td><b>產出</b></td><td colspan="5">資金（依需求 ${fr.demand.join(' / ')} 計算的奢侈品價格）</td></tr>`;
+    h += `<h4 class="grp">工廠生產線（每條生產線每秒，依「工廠」研究等級 0～4）</h4><div class="tw"><table><tr><th></th><th class="num">Lv0</th><th class="num">Lv1</th><th class="num">Lv2</th><th class="num">Lv3</th><th class="num">Lv4</th></tr>${out}${rows}</table></div>`;
+  }
+  if (r.tr){
+    any = true;
+    h += `<h4 class="grp">貿易</h4><div class="item"><span class="t">市場買入／貿易路線</span><div class="s">每條進口路線每秒換入 ${r.tr} 單位，每秒花費約 基礎價值 ${r.v} × ${r.tr} 的資金（會隨碼頭、GPS 衛星、鐵路、特質等調整）。</div></div>`;
+  }
+  const gb = D.gal.filter(o => o.buy === r.id), gs = D.gal.filter(o => o.sell === r.id);
+  if (gb.length || gs.length){
+    any = true;
+    h += `<h4 class="grp">銀河貿易（仙女座戈爾頓星系，指派貨船）</h4>`;
+    gb.forEach(o => { h += `<div class="item"><span class="t">買入</span>：每艘貨船每秒用 <span class="link" data-go="${o.sell}">${esc(RN(o.sell))}</span> ×${o.sv} 換 ${esc(r.n)} ×${o.bv}${o.alt ? `<span class="s">（${esc(o.alt)}）</span>` : ''}</div>`; });
+    gs.forEach(o => { h += `<div class="item"><span class="t">賣出</span>：每艘貨船每秒用 ${esc(r.n)} ×${o.sv} 換 <span class="link" data-go="${o.buy}">${esc(RN(o.buy))}</span> ×${o.bv}（這是消耗，不是獲取）</div>`; });
+    h += `<div class="s dim" style="font-size:12px">數值為每艘貨船的基礎量；買入量會受特質、交易成就等加成，並受海盜威脅折減。</div>`;
+  }
+  const OTHER = {
+    Horseshoe: '只有「有蹄」類特質的種族會出現。在地表用「打造馬蹄鐵」動作取得，材料依已打造數量從木材→鐵→鋼→精金→奧利哈鋼逐步升級、數量越多越貴。',
+    Genes: '來自 ARPA 遺傳學的「基因組定序」與相關機制（ARPA 不在本頁範圍）。',
+    Soul_Gem: '主要來自地獄維度（不在本頁範圍）。',
+    Infernite: '主要來自地獄維度的建築與研究（不在本頁範圍）；一般路線可用貿易取得少量。'
+  };
+  if (OTHER[r.id]){ any = true; h += `<h4 class="grp">其他來源</h4><div class="item">${esc(OTHER[r.id])}</div>`; }
+  if (!any) h += `<p class="empty">產量明細中沒有找到這個資源的固定生產者（可能來自事件、獎勵或特殊建築）。</p>`;
+  return h + '</section>';
+}
+
+const WIKI = 'https://pmotschmann.github.io/Evolve/wiki.html';
+const rqTxt = e => e.rq ? ` <span class="chip w">僅限：${e.rq.map(q => wl(q[0], q[1])).join('、')}</span>` : '';
+const wl = (name, u) => u ? `<a class="wk" href="${WIKI}${u}" target="_blank" rel="noopener">${esc(name)}</a>` : esc(name);
+function boostItems(P, withTech, r){
+  const M = new Map();
+  const add = (cat, name, o) => {
+    const key = cat + '|' + name;
+    if (!M.has(key)) M.set(key, {cat, name, aff: new Set(), u: null, tech: null, group: null});
+    const it = M.get(key);
+    if (o.aff) it.aff.add(o.aff);
+    if (o.u && !it.u) it.u = o.u;
+    if (o.tech) it.tech = o.tech;
+    if (o.group) it.group = o.group;
+    if (o.req) it.req = o.req;
+    if (o.rq) it.rq = o.rq;
+  };
+  let parent = null;
+  P.forEach(e => {
+    if (e.k === '%') add(e.cat || 'other', e.l, {aff: e.sub ? e.par : null, u: e.u, rq: e.rq});
+    (e.fx || []).forEach(([typ, name, cat, u, group]) => add(cat, name, {aff: e.l, u, group}));
+  });
+  if (withTech && r.craft){
+    D.craftmods.filter(c => c.t === r.id || c.t === 'general' || c.t === 'each').forEach(c =>
+      add(c.cat, c.n, {aff: c.t === 'general' ? '所有鍛造品' : '此鍛造品', u: c.u, req: c.req.length ? c.req : null}));
+  }
+  if (withTech){
+    const kw = new RegExp(r.n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(和[^，。、]{1,4})?(的)?(基礎)?(產量|產出)');
+    D.t.filter(t => t.eff && kw.test(t.eff)).forEach(t => add('tech', t.t, {u: t.u, tech: t}));
+  }
+  return M;
+}
+function mergeTechs(M){
+  const items = [...M.values()].filter(x => x.cat === 'tech');
+  const keyOf = it => { if (it.group) return it.group[0][2]; const t = it.tech || D.t.find(t => t.t === it.name); return t && t.g ? t.g[0] : null; };
+  const buckets = {};
+  items.forEach(it => { const k = keyOf(it); if (k) (buckets[k] = buckets[k] || []).push(it); });
+  Object.entries(buckets).forEach(([k, its]) => {
+    const g = its.find(x => x.group);
+    if (!g && its.length < 2) return;
+    const series = D.t.filter(t => t.g && t.g[0] === k).sort((a, b) => a.g[1] - b.g[1]).map(t => [t.t, t.u, t.g[0], t.g[1]]);
+    const name = (D.tgroup[k] || series[0][0]) + '系列';
+    const tgt = g || {cat: 'tech', name, aff: new Set(), u: null, tech: null};
+    tgt.group = series; tgt.name = name;
+    its.forEach(x => { if (x === tgt) return; x.aff.forEach(a => tgt.aff.add(a)); M.delete('tech|' + x.name); });
+    if (!g) M.set('tech|' + name, tgt);
+  });
+  return M;
+}
+function renderBoost(M){
+  mergeTechs(M);
+  let h = '';
+  D.cats.forEach(([cat, cname]) => {
+    const items = [...M.values()].filter(x => x.cat === cat);
+    if (!items.length) return;
+    h += `<h4 class="grp">${esc(cname)} <span class="chip">${items.length}</span></h4><ul class="blist">`;
+    items.forEach(it => {
+      const aff = it.aff.size ? `<span class="dim">（影響：${[...it.aff].map(esc).join('、')}）</span>` : '';
+      const st = t => SV && t ? (techDone(t) ? ' <span class="okc">✓</span>' : '') : '';
+      if (it.group){
+        const done = g => SV && tech(g[2]) >= g[3] ? '<span class="okc">✓</span>' : '';
+        h += `<li><b>${esc(it.name)}</b>：${it.group.map(g => wl(g[0], g[1]) + done(g)).join('、')} ${aff}</li>`;
+      } else {
+        const req = it.req ? `<span class="dim">（需研究：${it.req.map(q => wl(q[0], q[1])).join('、')}）</span>` : '';
+        h += `<li>${wl(it.name, it.u)}${st(it.tech)}${rqTxt(it)} ${aff}${req}</li>`;
+      }
+    });
+    h += '</ul>';
+  });
+  return h;
+}
+function secBoost(r){
+  const P = (D.prod[r.id] || []);
+  let h = `<section class="sec"><h3><span class="n">2</span>增產方式</h3>
+    <p class="note">依類別列出；點名稱會開啟遊戲 wiki 的對應頁面看效果說明。「影響」表示作用在哪個生產者或加成上${SV ? '；✓ 表示已研究' : ''}。</p>`;
+  const M = boostItems(P, true, r);
+  h += M.size ? renderBoost(M) : `<p class="empty">沒有找到這個資源專屬的加成項目；請參考下方的全域加成。</p>`;
+  const G = D.prod.Global || [];
+  if (G.length){
+    h += `<details class="code" style="margin-top:12px"><summary>全域加成（影響所有資源，依分類）</summary><div style="margin-top:4px">${renderBoost(boostItems(G, false, r))}</div></details>`;
+  }
+  return h + '</section>';
+}
+const techDone = t => t.g && tech(t.g[0]) >= t.g[1];
+const tagsOf = x => [...(x.tr || []).map(k => `<span class="chip w tg">需：${wl(D.tagn[k] || k, D.tagu[k])}</span>`), ...(x.nt || []).filter(k => !['cataclysm','lone_survivor','warlord','orbit_decayed','orbit_decay'].includes(k)).map(k => `<span class="chip tg">${wl(D.tagn[k] || k, D.tagu[k])}不可用</span>`)].join('');
+
+function secBuildings(r){
+  const list = D.b.filter(b => b.c[r.id] && !(b.c[r.id].v === 0 && !b.c[r.id].cond && !b.c[r.id].cf));
+  let h = `<section class="sec"><h3><span class="n">3</span>使用此資源的建築 <span class="chip">${list.length} 棟</span></h3>`;
+  if (!list.length) return h + `<p class="empty">沒有一般路線的建築使用這個資源。</p></section>`;
+  h += `<div class="ctrl"><label>計算要再蓋 <input type="number" id="nInput" min="1" max="500" value="${N}"> 座</label><span class="dim">點任一列開啟完整成本計算器（所有資源）。${SV ? '目前數量取自存檔。' : '尚未匯入存檔：目前數量一律當 0。'}</span></div>`;
+  const sv = SV && SV.res ? SV.res[r.id] : null;
+  Object.keys(D.secn).forEach(sec => {
+    const bs = list.filter(b => b.sec === sec);
+    if (!bs.length) return;
+    h += `<h4 class="grp">${D.secn[sec]}</h4><div class="tw"><table><tr><th>建築</th><th>區域</th><th class="num">目前數量</th><th>公式</th><th class="num">下一座</th><th class="num">再蓋 ${N} 座合計</th>${sv ? '<th class="num">還差</th>' : ''}</tr>`;
+    bs.forEach(b => {
+      const e = b.c[r.id], n0 = count(b);
+      const co = isCondOnly(e);
+      const one = e.unk || co ? NaN : costOne(b, n0, r.id);
+      const tot = e.unk || co ? NaN : cumCost(b, n0, N).tot[r.id];
+      const lack = sv && !isNaN(tot) ? tot - sv.a : NaN;
+      const over = sv && sv.m > 0 && one > sv.m;
+      h += `<tr class="bld" data-b="${b.uid}"><td>${wl(b.t, b.u)} ${tagsOf(b)}${e.cond ? ' <span class="chip" title="此項成本在原始碼中有條件判斷（例如前幾座免費），表中以一般情況計算">有條件</span>' : ''}</td>
+        <td class="dim">${esc(b.regn || '')}</td><td class="num">${n0}</td><td class="dim">${esc(formulaText(e))}</td>
+        <td class="num ${over ? 'cap' : ''}" ${over ? 'title="超過目前儲存上限"' : ''}>${co ? '<span class="dim">特定條件</span>' : one === undefined ? '<span class="dim" title="此種族不需要這項">—</span>' : fmtFull(one)}</td><td class="num">${tot === undefined ? '—' : fmtFull(tot)}</td>
+        ${sv ? `<td class="num">${isNaN(lack) ? '—' : lack > 0 ? `<span class="short">${fmtFull(lack)}</span>` : '<span class="okc">足夠</span>'}</td>` : ''}</tr>`;
+    });
+    h += '</table></div>';
+  });
+  return h + '</section>';
+}
+
+function secTechs(r){
+  const list = D.t.filter(t => t.c[r.id] && !(t.c[r.id].v === 0 && !t.c[r.id].cond && !t.c[r.id].cf));
+  let h = `<section class="sec"><h3><span class="n">4</span>使用此資源的研究 <span class="chip">${list.length} 項</span></h3>`;
+  if (!list.length) return h + `<p class="empty">沒有研究需要這個資源。</p></section>`;
+  const sv = SV && SV.res ? SV.res[r.id] : null;
+  const ERA_ORDER = Object.keys(D.eras);
+  list.sort((a, b) => ERA_ORDER.indexOf(a.era) - ERA_ORDER.indexOf(b.era) || (costOne(a, 0, r.id) || 0) - (costOne(b, 0, r.id) || 0));
+  h += `<div class="tw"><table><tr><th>研究</th><th>時代</th><th class="num">${esc(r.n)}</th><th>其他成本</th><th>前置研究</th>${SV ? '<th>狀態</th>' : ''}</tr>`;
+  list.forEach(t => {
+    const c = costsAt(t, 0, new Set());
+    const other = Object.entries(c).filter(([k, x]) => k !== r.id && x).map(([k, v]) => `${esc(RN(k))} ${fmt(v)}`).join('、');
+    const co = isCondOnly(t.c[r.id]);
+    const v = co ? undefined : c[r.id];
+    const done = SV && techDone(t);
+    const lack = sv && !done && v > sv.a;
+    h += `<tr><td>${wl(t.t, t.u)} ${tagsOf(t)}</td><td class="dim">${esc(D.eras[t.era] || t.era || '')}</td>
+      <td class="num ${lack ? 'short' : ''}">${co ? `<span class="dim" title="${esc(formulaText(t.c[r.id]))}">特定條件</span>` : v === undefined ? '—' : fmtFull(v)}</td><td class="dim">${other}</td><td class="dim">${esc(reqText(t.reqs).join('、'))}</td>
+      ${SV ? `<td>${done ? '<span class="okc">已研究</span>' : lack ? '<span class="short">不足</span>' : '<span class="dim">未研究</span>'}</td>` : ''}</tr>`;
+  });
+  return h + '</table></div></section>';
+}
+
+/* ---------- 建築成本計算器（抽屜） ---------- */
+let OPEN = null;
+function openBuilding(uid){
+  const b = D.b.find(x => x.uid === uid); if (!b) return;
+  OPEN = {b, n0: count(b), k: N};
+  renderDrawer();
+  document.getElementById('drawer').classList.add('open'); document.getElementById('shade').classList.add('open');
+}
+function closeDrawer(){ OPEN = null; document.getElementById('drawer').classList.remove('open'); document.getElementById('shade').classList.remove('open'); }
+function renderDrawer(){
+  if (!OPEN) return;
+  const {b, n0, k} = OPEN;
+  document.getElementById('dTitle').innerHTML = `<h3>${wl(b.t, b.u)}</h3><div class="chips"><span class="chip a">${D.secn[b.sec]}${b.regn ? ' · ' + esc(b.regn) : ''}</span>${tagsOf(b)}${b.nowiki ? '<span class="chip">wiki 未列出</span>' : ''}</div>`;
+  const notes = new Set();
+  const next = costsAt(b, n0, notes);
+  const {tot} = cumCost(b, n0, k);
+  const last = costsAt(b, n0 + k - 1, new Set());
+  let h = `<div class="ctrl"><label>目前數量 <input type="number" id="dN0" min="0" value="${n0}"></label><label>再蓋 <input type="number" id="dK" min="1" max="1000" value="${k}"> 座</label>${SV ? `<span class="dim">存檔數量：${count(b)}</span>` : ''}</div>`;
+  if (b.reqs && Object.keys(b.reqs).length) h += `<p class="note">需要研究：${esc(reqText(b.reqs).join('、'))}</p>`;
+  h += `<div class="tw"><table><tr><th>資源</th><th>公式</th><th class="num">第 ${n0 + 1} 座</th>${k > 1 ? `<th class="num">第 ${n0 + k} 座</th>` : ''}<th class="num">${k} 座合計</th>${SV ? '<th class="num">庫存</th><th class="num">還差</th>' : ''}</tr>`;
+  const keys = new Set([...Object.keys(b.c).filter(r => RES[r] || r === 'Money' || r === 'Knowledge'), ...Object.keys(next)]);
+  keys.forEach(r => {
+    const e = b.c[r] || {};
+    const sv = SV && SV.res ? SV.res[r] : null;
+    const t = tot[r], lack = sv && t != null ? t - sv.a : NaN;
+    const over = sv && sv.m > 0 && next[r] > sv.m;
+    if (isCondOnly(e)){ h += `<tr><td>${esc(RN(r))}</td><td colspan="9" class="dim">${esc(formulaText(e))}</td></tr>`; return; }
+    if (!(r in next) && !e.unk){ h += `<tr><td>${esc(RN(r))}</td><td colspan="9" class="dim">此種族／設定下不需要</td></tr>`; return; }
+    h += `<tr><td><span class="link" data-go="${r}">${esc(RN(r))}</span></td><td class="dim">${esc(b.c[r] ? formulaText(e) : '（由其他資源轉換）')}${e.cond ? ' <span class="chip">有條件</span>' : ''}</td>
+      <td class="num ${over ? 'cap' : ''}" ${over ? 'title="超過儲存上限，存不到這麼多"' : ''}>${fmtFull(next[r])}${over ? ' ⚠' : ''}</td>${k > 1 ? `<td class="num">${fmtFull(last[r])}</td>` : ''}<td class="num"><b>${fmtFull(t)}</b></td>
+      ${SV ? `<td class="num">${sv ? fmtFull(sv.a) + (sv.m > 0 ? `<span class="dim"> / ${fmt(sv.m)}</span>` : '') : '—'}</td><td class="num">${isNaN(lack) ? '—' : lack > 0 ? `<span class="short">${fmtFull(lack)}</span>` : '<span class="okc">足夠</span>'}</td>` : ''}</tr>`;
+  });
+  h += '</table></div>';
+  const fn = new Set();
+  Object.values(b.c).forEach(e => (e.n || []).forEach(x => NOTE_TXT[x] && fn.add(NOTE_TXT[x])));
+  if (notes.size) h += `<p class="note"><b>已套用的修正（來自存檔）：</b><br>${[...notes].map(esc).join('<br>')}</p>`;
+  if (fn.size) h += `<p class="note">${[...fn].map(esc).join('；')}。</p>`;
+  if (Object.values(b.c).some(e => e.cond && !isCondOnly(e))) h += `<p class="note">標示「有條件」的項目在原始碼中有額外判斷（例如前幾座免費、依數量切換），表中以一般情況計算，實際以遊戲為準。</p>`;
+  h += `<p class="note">算法：成本 = round(基礎值 × 倍率^目前數量)，再依序套用遊戲 <code>adjustCosts</code> 的各項修正（特質、政府、總督、研究）。未納入：真實之路、孤獨倖存者、活體材料、魔法宇宙連結等少見情況。</p>`;
+  document.getElementById('dBody').innerHTML = h;
+}
+document.getElementById('dClose').addEventListener('click', closeDrawer);
+document.getElementById('shade').addEventListener('click', closeDrawer);
+addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+
+document.addEventListener('click', e => {
+  const go = e.target.closest('[data-go]');
+  if (go && (RES[go.dataset.go] || go.dataset.go === 'advice')){ CUR = go.dataset.go; location.hash = CUR; closeDrawer(); renderAll(); window.scrollTo(0,0); return; }
+  if (e.target.closest('a.wk')) return;
+  const tr = e.target.closest('tr.bld');
+  if (tr) openBuilding(tr.dataset.b);
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'nInput'){ N = Math.max(1, Math.min(500, +e.target.value || 1)); renderDetail(); }
+  if (e.target.id === 'dN0' && OPEN){ OPEN.n0 = Math.max(0, +e.target.value || 0); renderDrawer(); }
+  if (e.target.id === 'dK' && OPEN){ OPEN.k = Math.max(1, Math.min(1000, +e.target.value || 1)); renderDrawer(); }
+});
+
+
+/* ---------- 資源運用建議 ---------- */
+let ADV = {full: 95, low: 5};
+try { Object.assign(ADV, JSON.parse(localStorage.getItem('evolve-res-adv') || '{}')); } catch(e) {}
+const hasFlag = k => SV && SV.flags && SV.flags.includes(k);
+function unlocked(x){
+  if (!SV) return false;
+  if (Object.entries(x.reqs || {}).some(([k, v]) => tech(k) < v)) return false;
+  if ((x.nt || []).some(hasFlag)) return false;
+  if ((x.tr || []).some(k => !hasFlag(k))) return false;
+  return true;
+}
+function bldAvailable(b){
+  if (!unlocked(b)) return false;
+  const es = Object.values(b.c);
+  if (es.some(e => e.unk)) return false;
+  // one-time projects (all fixed costs) already done
+  if (count(b) >= 1 && es.every(e => !e.f)) return false;
+  return true;
+}
+const techAvailable = t => unlocked(t) && !techDone(t) && !Object.values(t.c).some(e => e.unk);
+function affordable(c){
+  return Object.entries(c).every(([r, v]) => !v || (SV.res[r] && SV.res[r].a >= v));
+}
+function resState(){
+  const full = [], low = [];
+  Object.entries(SV.res).forEach(([r, x]) => {
+    if (!RES[r] || x.v === false) return;   // 遊戲內尚未解鎖（不顯示）的資源
+    if (x.m > 0 && x.a >= x.m * ADV.full / 100) full.push(r);
+    if ((x.d < 0) || (x.m > 0 && x.a < x.m * ADV.low / 100 && x.m > 0)) low.push(r);
+  });
+  return {full, low: low.filter(r => !full.includes(r))};
+}
+// score: how much of the cost lands on full resources (relative to their cap) vs. drains other stocks
+function scoreCost(c, full){
+  let use = 0, other = 0; const used = [], rest = [];
+  Object.entries(c).forEach(([r, v]) => {
+    if (!v) return;
+    const x = SV.res[r];
+    if (full.includes(r)) { use += v / Math.max(1, x.m); used.push([r, v]); }
+    else { other += x ? v / Math.max(1, x.a) : 1; rest.push([r, v]); }
+  });
+  return {score: use - other * 0.5, use, used, rest};
+}
+const costList = (arr, full) => arr.map(([r, v]) => `<span class="${full ? 'okc' : 'dim'}">${esc(RN(r))} ${fmt(v)}</span>`).join('、');
+function candidateRows(items, full, isTech){
+  return items.map(x => {
+    const c = costsAt(x, isTech ? 0 : count(x), new Set());
+    if (!affordable(c)) return null;
+    const sc = scoreCost(c, full);
+    if (!sc.used.length) return null;
+    return {x, sc};
+  }).filter(Boolean).sort((a, b) => b.sc.score - a.sc.score);
+}
+function advTable(rows, isTech, limit){
+  if (!rows.length) return '<p class="empty">目前沒有買得起、又會用到滿倉資源的項目。</p>';
+  let h = `<div class="tw"><table><tr><th>${isTech ? '研究' : '建築'}</th>${isTech ? '<th>時代</th>' : '<th class="num">目前數量</th>'}<th>用掉的滿倉資源</th><th>其他成本</th></tr>`;
+  rows.slice(0, limit).forEach(({x, sc}) => {
+    h += `<tr ${isTech ? '' : `class="bld" data-b="${x.uid}"`}><td>${wl(x.t, x.u)}${isTech ? '' : (x.regn ? ` <span class="dim">${esc(x.regn)}</span>` : '')}</td>
+      ${isTech ? `<td class="dim">${esc(D.eras[x.era] || '')}</td>` : `<td class="num">${count(x)}</td>`}
+      <td>${costList(sc.used, true)}</td><td>${costList(sc.rest, false) || '<span class="dim">—</span>'}</td></tr>`;
+  });
+  if (rows.length > limit) h += `<tr><td colspan="4" class="dim">…另有 ${rows.length - limit} 項</td></tr>`;
+  return h + '</table></div>';
+}
+function helpersFor(r){
+  const H = D.helps[r] || {b: [], t: []};
+  const bs = new Set(H.b), ts = new Set(H.t);
+  const res = RES[r];
+  if (res && res.craft) D.craftmods.filter(c => c.t === r || c.t === 'general' || c.t === 'each').forEach(c => { const m = (c.u || '').match(/#(planetary|space|interstellar|intergalactic)-structures-(\w+)/); if (m) bs.add({planetary:'city',space:'space',interstellar:'interstellar',intergalactic:'galaxy'}[m[1]] + ':' + m[2]); });
+  const kw = new RegExp(res.n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(和[^，。、]{1,4})?(的)?(基礎)?(產量|產出)');
+  D.t.forEach(t => { if (t.eff && kw.test(t.eff)) ts.add(t.id); });
+  // whole series of any tech already in the list
+  [...ts].forEach(id => { const t = D.t.find(x => x.id === id); if (t && t.g) D.t.forEach(y => { if (y.g && y.g[0] === t.g[0]) ts.add(y.id); }); });
+  return {b: [...bs].map(u => D.b.find(b => b.uid === u)).filter(Boolean), t: [...ts].map(id => D.t.find(t => t.id === id)).filter(Boolean)};
+}
+function renderAdvice(){
+  let h = `<div class="rhead"><h2>資源運用建議</h2></div>`;
+  if (!SV) return h + `<section class="sec"><p class="empty">請先按右上角「匯入存檔」，這頁會依你的存檔找出滿倉與枯竭的資源並給建議。</p></section>`;
+  const {full, low} = resState();
+  const rate = x => x.d ? `${x.d > 0 ? '+' : ''}${fmt(x.d)}/秒` : '';
+  h += `<div class="ctrl" style="margin-top:8px"><label>滿倉門檻 <input type="number" id="advFull" min="50" max="100" value="${ADV.full}">%</label><label>低庫存門檻 <input type="number" id="advLow" min="0" max="50" value="${ADV.low}">%</label><span class="dim">枯竭 = 每秒淨變化為負，或庫存低於上限的低庫存門檻；遊戲內還沒解鎖（資源欄看不到）的資源不列入。滿倉推薦只列現在買得起的；枯竭的補救建議買不起的也會列出，並標出還缺多少。</span></div>`;
+  // ---- 1. full
+  h += `<section class="sec"><h3><span class="n">1</span>滿倉資源 <span class="chip">${full.length}</span></h3>`;
+  if (!full.length) h += `<p class="empty">目前沒有資源達到 ${ADV.full}% 上限。</p>`;
+  else {
+    h += `<div class="chips">${full.map(r => `<span class="chip ok"><span class="link" data-go="${r}">${esc(RN(r))}</span> ${fmt(SV.res[r].a)}/${fmt(SV.res[r].m)} ${rate(SV.res[r])}</span>`).join('')}</div>`;
+    const bRows = candidateRows(D.b.filter(bldAvailable), full, false);
+    const tRows = candidateRows(D.t.filter(techAvailable), full, true);
+    h += `<h4 class="grp">推薦建築（依「用掉滿倉資源的比例」排序，點列可開成本計算器）</h4>` + advTable(bRows, false, 15);
+    h += `<h4 class="grp">推薦研究</h4>` + advTable(tRows, true, 10);
+  }
+  h += '</section>';
+  // ---- 2. low
+  h += `<section class="sec"><h3><span class="n">2</span>枯竭資源 <span class="chip">${low.length}</span></h3>`;
+  if (!low.length) h += `<p class="empty">目前沒有資源在減少或低於 ${ADV.low}% 上限。</p>`;
+  low.forEach(r => {
+    const x = SV.res[r];
+    const eta = x.d < 0 && x.a > 0 ? x.a / -x.d : null;
+    h += `<h4 class="grp" style="font-size:15px"><span class="link" data-go="${r}">${esc(RN(r))}</span> <span class="chip b">${fmt(x.a)}${x.m > 0 ? '/' + fmt(x.m) : ''} ${rate(x)}</span>${eta ? ` <span class="dim" style="font-weight:400">約 ${eta >= 3600 ? (eta/3600).toFixed(1) + ' 小時' : eta >= 60 ? Math.round(eta/60) + ' 分鐘' : Math.round(eta) + ' 秒'}後見底</span>` : ''}</h4>`;
+    const hp = helpersFor(r);
+    const mk = (x, n) => { const c = costsAt(x, n, new Set()); const ok = affordable(c);
+      const lack = Object.entries(c).filter(([k, v]) => v && !(SV.res[k] && SV.res[k].a >= v)).map(([k, v]) => [k, v - (SV.res[k] ? SV.res[k].a : 0)]);
+      return {x, ok, lack, sc: scoreCost(c, full)}; };
+    const ord = (a, b) => (b.ok - a.ok) || (b.sc.score - a.sc.score);
+    const bRows = hp.b.filter(bldAvailable).map(b => mk(b, count(b))).sort(ord);
+    const tRows = hp.t.filter(techAvailable).map(t => mk(t, 0)).sort(ord);
+    const lackTxt = l => l.length ? ` <span class="short">還缺：${l.map(([k, v]) => `${esc(RN(k))} ${fmt(v)}`).join('、')}</span>` : ' <span class="okc">買得起</span>';
+    h += `<div class="item"><span class="t">可補產量的建築</span>（買得起的排前面；同樣買得起時，滿倉資源付得越多越前面）`;
+    h += bRows.length ? `<ul class="blist">${bRows.slice(0, 10).map(({x, sc, lack}) => `<li>${wl(x.t, x.u)} <span class="dim">（目前 ${count(x)} 座）</span> 成本：${costList(sc.used, true)}${sc.used.length && sc.rest.length ? '、' : ''}${costList(sc.rest, false)}${lackTxt(lack)} <span class="link" data-open="${x.uid}">計算器</span></li>`).join('')}</ul>` : `<div class="s">沒有已解鎖的相關建築。</div>`;
+    h += `</div><div class="item"><span class="t">可加成的研究</span>`;
+    h += tRows.length ? `<ul class="blist">${tRows.slice(0, 8).map(({x, sc, lack}) => `<li>${wl(x.t, x.u)} 成本：${costList(sc.used, true)}${sc.used.length && sc.rest.length ? '、' : ''}${costList(sc.rest, false)}${lackTxt(lack)}</li>`).join('')}</ul>` : `<div class="s">沒有前置已完成、還沒研究的相關研究。</div>`;
+    h += '</div>';
+    const cons = Object.entries(D.cons).filter(([, rs]) => rs.includes(r)).map(([l]) => l)
+      .filter(l => { const bs = D.b.filter(b => b.t === l); return !bs.length || bs.some(b => count(b) > 0); });   // 沒蓋的建築不列
+    if (cons.length) h += `<div class="item"><span class="t">減少消耗</span><div class="s">會消耗${esc(RN(r))}的項目（可考慮暫時關閉或減少）：${cons.map(esc).join('、')}</div></div>`;
+    const R0 = RES[r];
+    if (R0 && R0.tr) h += `<div class="item"><span class="t">貿易</span><div class="s">可在市場開進口路線：每條每秒換入 ${R0.tr}，約花 ${fmt(R0.v * R0.tr)} 資金/秒${SV.res.Money ? `（目前資金 ${rate(SV.res.Money) || '—'}）` : ''}。</div></div>`;
+    const gb = D.gal.filter(o => o.buy === r);
+    if (gb.length) h += `<div class="item"><span class="t">銀河貿易</span><div class="s">${gb.map(o => `每艘貨船用 ${esc(RN(o.sell))} ×${o.sv} 換 ×${o.bv}`).join('；')}</div></div>`;
+  });
+  h += '</section>';
+  h += `<p class="note">限制：不知道電力是否足夠、是否有空閒人口補職業，建議僅供參考；「已解鎖」只看研究前置與特質限制。存檔是匯出當下的快照，重新匯出再看最新建議。</p>`;
+  return h;
+}
+document.addEventListener('change', e => {
+  if (e.target.id === 'advFull' || e.target.id === 'advLow'){
+    ADV.full = Math.min(100, Math.max(50, +document.getElementById('advFull').value || 95));
+    ADV.low = Math.min(50, Math.max(0, +document.getElementById('advLow').value || 0));
+    try { localStorage.setItem('evolve-res-adv', JSON.stringify(ADV)); } catch(err) {}
+    renderDetail();
+  }
+});
+document.addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) openBuilding(o.dataset.open); });
+
+/* ---------- 匯入存檔 ---------- */
+function decodeSave(txt){
+  txt = txt.trim(); if (!txt) throw new Error('沒有內容');
+  if (txt[0] === '{') return JSON.parse(txt);
+  let raw = LZString.decompressFromBase64(txt);
+  if (!raw) raw = LZString.decompressFromUTF16(txt);
+  if (!raw) throw new Error('無法解壓縮，請確認是遊戲「匯出」的完整字串');
+  return JSON.parse(raw);
+}
+function digest(g){
+  const s = {counts:{}, on:{}, res:{}, tech: g.tech || {}, race:{}, genes: g.genes || {}, achieve:{}};
+  ['city','space','interstellar','galaxy'].forEach(sec => {
+    const o = g[sec] || {};
+    Object.keys(o).forEach(k => { if (o[k] && typeof o[k] === 'object' && 'count' in o[k]){ s.counts[sec + ':' + k] = o[k].count || 0; if ('on' in o[k]) s.on[sec + ':' + k] = o[k].on || 0; } });
+  });
+  Object.keys(RES).forEach(r => { const x = g.resource && g.resource[r]; if (x) s.res[r] = {a: x.amount || 0, m: x.max || 0, d: x.diff || 0, v: x.display !== false}; });
+  const R = g.race || {};
+  Object.keys(D.tv).concat(['no_crispr','iron_wood','smoldering','inflation','rejuvenated','kindling_kindred']).forEach(k => { if (R[k] !== undefined && R[k] !== false) s.race[k] = R[k]; });
+  s.flags = Object.keys(R).filter(k => R[k] === true || (typeof R[k] === 'number' && R[k] > 0));
+  s.species = R.species; s.universe = R.universe || 'standard';
+  s.govType = g.civic && g.civic.govern ? g.civic.govern.type : null;
+  s.gov = R.governor && R.governor.g ? R.governor.g.bg : null;
+  const ach = (g.stats && g.stats.achieve) || {};
+  ['banana','heavyweight'].forEach(k => { if (ach[k]) s.achieve[k] = ach[k].l || 0; });
+  s.ascended = ach.ascended || null; s.sludge = ach.extinct_sludge || null;
+  const pre = g.prestige || {};
+  s.harmony = pre.Harmony ? pre.Harmony.count : 0; s.dark = pre.Dark ? pre.Dark.count : 0;
+  s.ptrait = (g.city && g.city.ptrait) || [];
+  s.day = g.stats ? g.stats.days : null; s.version = g.version;
+  return s;
+}
+function statLine(){
+  const el = document.getElementById('saveStat');
+  if (!SV){ el.textContent = '尚未匯入存檔（成本以「無任何加成」的基準計算）'; return; }
+  const traits = Object.keys(SV.race).filter(k => D.tv[k]).map(k => D.tv[k].name);
+  el.textContent = `已匯入：v${SV.version || '?'}，種族 ${SV.species || '?'}，第 ${SV.day ?? '?'} 天${traits.length ? '，成本相關特質：' + traits.join('、') : ''}`;
+}
+document.getElementById('btnImport').addEventListener('click', () => document.getElementById('impBox').classList.toggle('show'));
+document.getElementById('impClose').addEventListener('click', () => document.getElementById('impBox').classList.remove('show'));
+document.getElementById('btnClear').addEventListener('click', () => { SV = null; saveSV(); renderAll(); });
+document.getElementById('impFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) f.text().then(t => document.getElementById('impText').value = t); });
+document.getElementById('impGo').addEventListener('click', () => {
+  const msg = document.getElementById('impMsg');
+  try {
+    SV = digest(decodeSave(document.getElementById('impText').value)); saveSV(); renderAll();
+    const nb = Object.values(SV.counts).filter(x => x > 0).length;
+    setTimeout(() => document.getElementById('impBox').classList.remove('show'), 1500);
+    msg.className = 'ok'; msg.textContent = `✔ 已套用：${nb} 種建築有數量、${Object.keys(SV.res).length} 種資源庫存、政府 ${SV.govType || '—'}${SV.gov ? '、總督背景 ' + SV.gov : ''}。`;
+  } catch(err){ msg.className = 'err'; msg.textContent = '✘ 解析失敗：' + err.message; }
+});
+
+function renderAll(){ statLine(); renderList(); renderDetail(); if (OPEN) { OPEN.n0 = count(OPEN.b); renderDrawer(); } }
+if (!RES[CUR] && CUR !== 'advice') CUR = 'Iron';
+renderAll();
+</script>
+</body>
+</html>

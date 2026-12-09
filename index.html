@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evolve 輔助工具</title>
+<style>
+:root{--bg:#f5f4ef;--card:#fffefb;--ink:#26241f;--mute:#6f6b60;--line:#dedacd;--accent:#2b6a82}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+header{background:#26241f;color:#f5f4ef;padding:28px 20px}
+header h1{margin:0 auto;max-width:860px;font-size:24px}
+header p{margin:6px auto 0;max-width:860px;opacity:.85;font-size:14px}
+main{max-width:860px;margin:0 auto;padding:24px 20px 60px;display:grid;gap:16px}
+a.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;color:inherit;text-decoration:none;border-left:5px solid var(--accent)}
+a.card:hover{border-color:var(--accent)}
+a.card h2{margin:0 0 4px;font-size:19px;color:var(--accent)}
+a.card p{margin:0;color:var(--mute);font-size:14px}
+a.card ul{margin:8px 0 0;padding-left:20px;font-size:14px}
+footer{max-width:860px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font-size:12.5px}
+footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Evolve 輔助工具</h1>
+  <p>給放置遊戲 <a href="https://pmotschmann.github.io/Evolve/" style="color:#ffd98a">Evolve</a> 玩家的繁體中文查詢工具，資料從遊戲官方原始碼整理而來。</p>
+</header>
+<main>
+  <a class="card" href="resources.html">
+    <h2>資源百科</h2>
+    <p>每種資源的獲取渠道、增產方式、使用它的建築與研究，附成本計算器。</p>
+    <ul>
+      <li>點名稱直接跳到遊戲 wiki 對應項目</li>
+      <li>匯入存檔後依你的特質、政府等計算實際成本</li>
+      <li>「資源運用建議」：滿倉資源該怎麼花、枯竭資源怎麼補</li>
+    </ul>
+  </a>
+  <a class="card" href="races.html">
+    <h2>種族進化路線表</h2>
+    <p>每個種族的進化路線、先決條件與完整特質（滑鼠移上去看效果）。</p>
+    <ul>
+      <li>匯入存檔自動勾選已達成的條件與玩過的種族</li>
+      <li>標出哪些種族現在就能進化、還沒玩過</li>
+    </ul>
+  </a>
+</main>
+<footer>
+  存檔只在你的瀏覽器裡解析，不會上傳。資料來源：<a href="https://github.com/pmotschmann/Evolve">pmotschmann/Evolve</a>（MPL-2.0）。
+  若與你的遊戲版本有差異，請以遊戲畫面為準。
+</footer>
+</body>
+</html>
