@@ -6,6 +6,7 @@
 |---|---|
 | [`index.html`](index.html) | 入口頁 |
 | [`resources.html`](resources.html) | **資源百科**：獲取渠道、增產方式（依建築／研究／特質／成就分類並連到遊戲 wiki）、使用該資源的建築與研究、成本計算器、資源運用建議 |
+| [`progress.html`](progress.html) | **進度健檢**：到下一種重置還差的研究、建築、資源與預估時間，並估算重置收益 |
 | [`races.html`](races.html) | **種族進化路線表**：進化路線、先決條件、完整特質與效果 |
 
 兩個頁面都能貼上遊戲「設定 → 匯出」的存檔字串。存檔只在瀏覽器內解析（LZString 解壓），不會上傳到任何地方。
@@ -23,7 +24,7 @@ tools/build.sh                      # 自動 clone 遊戲原始碼到 .cache/Evo
 EVOLVE_DIR=/path/to/Evolve tools/build.sh   # 或指定已有的原始碼
 ```
 
-會重新產生 `resources.html`，並更新 `races.html` 內嵌的特質資料。比對報告在 `.cache/work/audit_report.txt`。
+會重新產生 `resources.html` 與 `progress.html`，並更新 `races.html` 內嵌的特質資料。比對報告在 `.cache/work/audit_report.txt`。
 
 ```
 tools/

@@ -323,6 +323,13 @@ def struct_entry(key, lines, sector, region=None, region_name=None):
     eff = effect_text(text)
     if eff: entry['eff'] = eff
     entry['fn'] = fn_bodies(text, 12)
+    g = re.search(r"\n\s+grant:\s*\['(\w+)',\s*([\d.]+)\]", text)
+    if g: entry['g'] = [g.group(1), float(g.group(2))]
+    sets = []
+    for m in re.finditer(r"global\.tech(?:\[['`](\w+)['`]\]|\.(\w+))\s*=\s*(\d+)\s*;", text):
+        kv = [m.group(1) or m.group(2), float(m.group(3))]
+        if kv not in sets: sets.append(kv)
+    if sets: entry['sets'] = sets
     return entry
 
 def strip(s):
@@ -334,6 +341,10 @@ act = lines_of('actions.js')
 _cs, _ce = _span(act, r'^    city: \{', r'^    tech: techList')
 for key, lns in blocks(act[_cs:_ce], 8):
     e = struct_entry(key, lns, 'city')
+    if e: buildings.append(e)
+_ds, _de = _span(act, r'^    starDock: \{', r'^    \w+: ')
+for key, lns in blocks(act[_ds:_de], 8):
+    e = struct_entry(key, lns, 'starDock', 'star_dock', '星際船塢')
     if e: buildings.append(e)
 
 sp = lines_of('space.js')

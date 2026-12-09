@@ -27,7 +27,8 @@ t = open(os.path.join(T, 'resources', 'template.html'), encoding='utf8').read()
 lz = open(os.path.join(T, 'vendor', 'lz-string.min.js'), encoding='utf8').read().strip()
 d = open('data.json', encoding='utf8').read().replace('</', '<\\/')
 t = t.replace('__LZ__', lz).replace('__DATA__', d).replace('__DATE__', datetime.date.today().isoformat())
-open(os.path.join(ROOT, 'resources.html'), 'w', encoding='utf8').write(t)
-print('resources.html written')
+for mode, name in (('resources', 'resources.html'), ('progress', 'progress.html')):
+    open(os.path.join(ROOT, name), 'w', encoding='utf8').write(t.replace("'__MODE__'", repr(mode)))
+print('resources.html / progress.html written')
 PY
 echo "audit report: $WORK/audit_report.txt"

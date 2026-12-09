@@ -94,7 +94,7 @@ for x in out['buildings'] + out['techs']:
     for k in (x.get('nt') or []) + (x.get('tr') or []):
         nm = L(f'trait_{k}_name') or L(f'evo_challenge_{k}') or ('邪惡宇宙' if k == 'evil' else k)
         tagn[k] = re.sub(r'^\s*\[|\]\s*特質$|\]$', '', nm.strip())
-SECN = {'city': '地表', 'space': '太陽系', 'interstellar': '星際', 'galaxy': '仙女座星系'}
+SECN = {'city': '地表', 'space': '太陽系', 'interstellar': '星際', 'galaxy': '仙女座星系', 'starDock': '星際船塢'}
 eras = {k[9:]: v for k, v in zh.items() if k.startswith('tech_era_')}
 
 resources = []
@@ -173,12 +173,13 @@ def desc_for_keys(keys):
         if d: return re.sub(r'<[^>]+>', '', d)
     return None
 
-WIKI_SEC = {'city': 'planetary', 'space': 'space', 'interstellar': 'interstellar', 'galaxy': 'intergalactic'}
+WIKI_SEC = {'city': 'planetary', 'space': 'space', 'interstellar': 'interstellar', 'galaxy': 'intergalactic', 'starDock': 'space'}
 tech_by_key = {t['id']: t for t in out['techs']}
 def u_bld(bid):
     u = uid_by_id.get(bid)
     if not u: return None
-    sec, i = u.split(':'); return f'#{WIKI_SEC[sec]}-structures-{i}'
+    sec, i = u.split(':')
+    return '#space-structures-star_dock' if sec == 'starDock' else f'#{WIKI_SEC[sec]}-structures-{i}'
 def u_tech(tid):
     t = tech_by_key.get(tid)
     return f"#{t['era']}-tech-{tid}" if t and t.get('era') else None
@@ -329,7 +330,7 @@ for i, ln in enumerate(crl):
     craftmods.append({'t': target, 'n': name, 'cat': cat, 'u': u, 'k': m.group(2), 'req': [r for r in tech_req_names(cond) if r[0] != name]})
 
 for b in out['buildings']:
-    b['u'] = f"#{WIKI_SEC[b['sec']]}-structures-{b['id']}"
+    b['u'] = '#space-structures-star_dock' if b['sec'] == 'starDock' else f"#{WIKI_SEC[b['sec']]}-structures-{b['id']}"
     b.pop('eff', None)
 for t in out['techs']:
     t['u'] = u_tech(t['id'])
@@ -358,7 +359,7 @@ with open('audit_report.txt', 'w', encoding='utf8') as fh:
     for k, v in sorted(unres.items()): fh.write(f'UNRESOLVED {k}  <- {sorted(v)}\n')
 
 # resource -> buildings / techs that produce or boost it (for the advice page)
-SEC_BY_WIKI = {v: k for k, v in WIKI_SEC.items()}
+SEC_BY_WIKI = {v: k for k, v in WIKI_SEC.items() if k != 'starDock'}
 def uid_from_u(u):
     m = re.match(r'#(planetary|space|interstellar|intergalactic)-structures-(\w+)$', u or '')
     return f"{SEC_BY_WIKI[m.group(1)]}:{m.group(2)}" if m else None
