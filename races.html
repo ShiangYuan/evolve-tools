@@ -118,6 +118,25 @@ code,.kbd{background:#ece9dd;border-radius:4px;padding:0 5px;font-size:13px}
 #impMsg.err{color:var(--lock)} #impMsg.ok{color:var(--ok)}
 header.top select{font:inherit;font-size:12px;background:#3a372f;color:#f5f4ef;border:1px solid #57534a;border-radius:6px;padding:2px 4px}
 footer{margin-top:36px;font-size:12.5px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px}
+/* 成就推薦 */
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;border-left:5px solid var(--line)}
+.pcard.best{border-left-color:var(--ok);box-shadow:0 0 0 1px var(--ok) inset}
+.pcard .ph{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.pcard .pn{font-weight:700;font-size:15px}
+.pcard .psc{margin-left:auto;font-size:12.5px;color:var(--mute)}
+.pcard .pd{font-size:13px;margin:3px 0 6px}
+.pcard .pd a{color:var(--accent)}
+.pcard .pa{display:flex;gap:6px;align-items:flex-start;font-size:13px;margin:4px 0;border-top:1px dashed var(--line);padding-top:4px}
+.pcard .tlab{flex:none;margin-top:2px}
+.pcard .rg{margin:1px 0}
+.mut{color:var(--mute)}
+.achip{display:inline-block;font-size:12px;border-radius:6px;padding:0 7px;margin:1px 2px;border:1px solid #9cc9ad;background:var(--okbg);color:#22603c}
+.achip.atmo{border-color:#a9c6d3;background:var(--accentbg);color:var(--accent)}
+.achip.combo{border-color:#e2c27a;background:#fbf2dc;color:#7a5a12;cursor:help}
+.achip.genus{cursor:help}
+.prep{background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:8px 14px;margin-top:12px;font-size:13.5px}
+.prep ul{margin:4px 0;padding-left:20px}
 </style>
 </head>
 <body>
@@ -164,6 +183,9 @@ footer{margin-top:36px;font-size:12.5px;color:var(--mute);border-top:1px solid v
     <li>資料取自 GitHub 上 pmotschmann/Evolve 的原始碼，若與你的遊戲版本有小差異，請以遊戲畫面為準。</li>
   </ul>
 </details>
+
+<h2>★ 依未完成成就推薦星球與種族</h2>
+<div id="recRoot"></div>
 
 <h2>① 先決條件（勾選＝已達成）</h2>
 <p class="note">勾了之後，下面每個種族卡片會自動顯示「條件已達成／還缺什麼」。</p>
@@ -403,6 +425,7 @@ function applySave(g){
     extinct.forEach(r => S.played[r] = 1);
     noExt.forEach(r => { S.played[r] = 1; S.noext[r] = 1; });
   }
+  S.sv = digestRec(g);
   save(); renderAll();
   const sp = g.race && g.race.species, spName = sp && RACES[sp] ? RACES[sp].zh : sp;
   const yes = Object.keys(pre).filter(k => pre[k]).map(k => PRE[k].t);
@@ -430,6 +453,224 @@ document.getElementById('impGo').addEventListener('click', () => {
   try { const txt = document.getElementById('impText').value; const out = applySave(decodeSave(txt)); S.impT = putShared(txt); save(); msg.className = 'ok'; msg.textContent = out; }
   catch(err){ msg.className = 'err'; msg.textContent = '✘ 解析失敗：' + err.message; }
 });
+
+/* ---------- 成就推薦：可選星球與種族 ---------- */
+const PTRAIT = {"toxic":["毒氣","這個世界的大氣中充滿毒氣，出生率較低，基因突變更容易發生。","超級基金法"],"mellow":["溫和","大氣中充滿著一種天然物質，它減少了生活壓力，但也同時降低了產量。工作壓力、失業壓力和全局產量降低。","潮溼"],"rage":["怒火","大氣中含有使人易怒的化學物質，士兵攻擊性增強，這使他們更加致命，並忽視自我保護。","重裝步兵"],"stormy":["暴風雨","強風在這個星球上很常見，會引發更多的風暴。更容易出現有風天氣。","風之谷"],"ozone":["臭氧","這顆行星上的臭氧層非常薄弱，導致有更多的太陽輻射穿透大氣層。受到過多的陽光照射可能會致命。","空洞"],"magnetic":["磁性","這顆行星的磁場異常強大。","萬磁星"],"trashed":["垃圾","垃圾覆蓋了行星表面的每一寸，似乎有其他種族把它當作垃圾場。","魯弗斯"],"elliptical":["橢圓","這顆行星的軌道是橢圓形的，因此夏季和冬季持續更久。","夏季之子"],"flare":["閃焰","這顆行星經常遭到太陽閃焰的襲擊，物種滅絕事件時有發生。這顆行星對生命並不友好。","烤焦了"],"dense":["高密度","這顆行星的密度非常高，擁有更多的重金屬沉積和更強的引力。","遲鈍"],"unstable":["地震","這顆行星的地質結構不穩定，地震頻發，部分地面建築需要額外的鐵加固以抵禦地震。","搖啊搖"],"permafrost":["永凍","這顆行星的地面上覆蓋著厚厚的永凍層，難以進行挖掘。但凍土的瑰麗美景可以促使人民追求知識。","出土化石"],"retrograde":["月球逆行","月球軌道在這顆行星上是異常逆行的。","逆流而上"],"kamikaze":["神風","這顆行星正慢慢靠近它的恆星，最終會被潮汐力所撕裂。","震洋回天"]};
+const ACH_BIOME = {"grassland":"草原開化者","oceanic":"海洋開化者","forest":"森林開化者","desert":"沙漠開化者","volcanic":"火山開化者","tundra":"苔原開化者","savanna":"稀樹開化者","swamp":"沼澤開化者","ashland":"灰幕開化者","taiga":"針葉林開化者","hellscape":"地獄來客","eden":"失樂園"};
+const ACH_GENUS = {"humanoid":"人類必勝","carnivore":"聞星識跡","herbivore":"素食主義","small":"小個子的霸權","giant":"總是大一號","reptilian":"飛向太陽","avian":"翱翔天際","insectoid":"無限繁殖","plant":"無限生長","fungi":"風中的孢子","aquatic":"天堂水族館","fey":"這不是迪士尼！","heat":"酷熱","polar":"極地渦流","sand":"沙暴倖存者","demonic":"燃燒的遠征","angelic":"黑暗中的光明","synthetic":"智械覺醒","eldritch":"擁抱瘋狂"};
+const GEO_ZH = {Copper:'銅',Iron:'鐵',Aluminium:'鋁',Coal:'煤',Oil:'石油',Titanium:'鈦',Uranium:'鈾',Iridium:'銥'};
+const UAFX = {standard:'l',heavy:'h',antimatter:'a',evil:'e',micro:'m',magic:'mg'};
+const UNI_ZH = {standard:'標準',heavy:'重力',antimatter:'反物質',evil:'邪惡',micro:'微型',magic:'魔法'};
+const TRAIT_ORDER = ['toxic','mellow','rage','stormy','ozone','magnetic','trashed','elliptical','flare','dense','unstable','permafrost','retrograde','kamikaze'];
+// 需要「上一輪種族」（信仰）配合的成就：上一輪玩 god，這一輪玩 race 並研究「狂熱信仰」
+const COMBO = [
+  {id:'madagascar_tree', n:'馬達加斯加樹', god:'sharkin', race:'entish'},
+  {id:'infested', n:'受感染的人類', god:'sporgar', race:'human'}
+];
+const WIKI = 'https://pmotschmann.github.io/Evolve/wiki.html#';
+const planetLink = (k, txt, desc) => `<a href="${WIKI}planets-gameplay-${k}" target="_blank" rel="noopener"${desc ? ` title="${esc(desc)}"` : ''}>${esc(txt)}</a>`;
+
+// 從存檔挑出推薦需要的欄位（存在 localStorage，重開頁面不用重新匯入）
+function digestRec(g){
+  const ach = (g.stats && g.stats.achieve) || {}, r = g.race || {};
+  const universe = r.universe || 'standard', af = UAFX[universe] || 'l';
+  const a = {};
+  Object.keys(ach).forEach(k => {
+    if (/^(biome_|atmo_|genus_)/.test(k) || COMBO.some(c => c.id === k)) a[k] = ach[k][af] || 0;
+  });
+  const lam = (ach.lamentis && ach.lamentis.l) || 0;
+  return {
+    seed: r.seed, probes: r.probes || 0, seeded: !!r.seeded, chose: r.chose || '', species: r.species || '',
+    universe, a, portals: (g.stats && g.stats.portals) || 0,
+    wh: (ach.whitehole && ach.whitehole.l) || 0, lam,
+    custom: lam >= 4 && g.custom && g.custom.planet ? g.custom.planet : null,
+    gods: (r.gods || '').toLowerCase(), geck: r.geck || 0,
+    biome: (g.city && g.city.biome) || '', ptrait: (g.city && g.city.ptrait) || [], orbit: g.city && g.city.calendar && g.city.calendar.orbit,
+    geology: (g.city && g.city.geology) || {}
+  };
+}
+
+// 照搬遊戲 space.js genPlanets() / actions.js setPlanet()、buildPlanet() 的亂數順序
+function genPlanets(sv){
+  let seed = sv.seed;
+  const R = (min, max) => { max = max || 1; min = min || 0; seed = (seed * 9301 + 49297) % 233280; return min + seed / 233280 * (max - min); };
+  const af = UAFX[sv.universe] || 'l';
+  const hasB = b => (sv.a['biome_' + b] || 0) > 0;
+  const biomeF = opt => {
+    const mb = !opt.hell && sv.portals >= 1 ? 7 : 6;
+    const sub = Math.floor(R(0, 3)) === 0;
+    switch (Math.floor(R(0, mb))){
+      case 0: return sub && hasB('grassland') ? 'savanna' : 'grassland';
+      case 1: return sub && hasB('oceanic') ? 'swamp' : 'oceanic';
+      case 2: return sub && hasB('forest') ? (Math.floor(R(0, 2)) === 0 ? 'taiga' : 'swamp') : 'forest';
+      case 3: return sub && hasB('desert') ? 'ashland' : 'desert';
+      case 4: return sub && hasB('volcanic') ? 'ashland' : 'volcanic';
+      case 5: return sub && hasB('tundra') ? 'taiga' : 'tundra';
+      case 6: return sv.universe === 'evil' ? 'eden' : 'hellscape';
+    }
+    return 'grassland';
+  };
+  const traitF = b => {
+    const t = [];
+    for (let i = 0; i < 2; i++){
+      const n = TRAIT_ORDER[Math.floor(R(0, 18 + 9 * i))];
+      if (!n || t.includes(n)) continue;
+      if (n === 'permafrost' && ['volcanic','ashland','hellscape'].includes(b)) continue;
+      t.push(n);
+    }
+    return t;
+  };
+  const GL = ['Copper','Iron','Aluminium','Coal','Oil','Titanium','Uranium','Iridium'];
+  const setPlanet = opt => {
+    let biome, trait, orbit, geology = {}, custom = false;
+    if (sv.lam >= 4 && sv.custom && opt.custom.length > 0 && Math.floor(R(0, 10)) === 0){
+      custom = opt.custom[Math.floor(R(0, opt.custom.length))];
+      const tg = custom.split(':'), p = sv.custom[tg[0]] && sv.custom[tg[0]][tg[1]];
+      if (p){ biome = p.biome; trait = [...(p.traitlist || [])].sort(); orbit = p.orbit; geology = {...(p.geology || {})}; }
+      else custom = false;
+    }
+    if (!custom){
+      biome = biomeF(opt);
+      trait = traitF(biome).sort();
+      let max = Math.floor(R(0, 3)), top = 30;
+      if (sv.wh){ top += sv.wh * 5; max += sv.wh; }
+      if (biome === 'eden') top += 5;
+      for (let i = 0; i < max; i++){
+        const k = Math.floor(R(0, 10));
+        if (k < 7 || (k === 7 && sv.wh)) geology[GL[k]] = (Math.floor(R(0, top)) - 10) / 100;
+      }
+      if (biome === 'hellscape') orbit = 666;
+      else if (biome === 'eden') orbit = 777;
+      else { let mo = 600; if (trait.includes('elliptical')) mo += 200; if (trait.includes('kamikaze')) mo += 100; orbit = Math.floor(R(200, mo)); }
+    }
+    const num = Math.floor(R(0, 10000));
+    return {biome, trait, orbit, geology, num, custom, ret: custom ? custom : (biome === 'eden' ? 'hellscape' : biome)};
+  };
+  const avail = [];
+  if (sv.lam >= 4 && sv.custom) ['l','h','a','e','m','mg'].forEach(u => { if (sv.custom[u] && sv.custom[u].s) avail.push(`${u}:s`); });
+  const out = [];
+  if (!sv.probes) out.push(setPlanet({custom: avail}));
+  else {
+    let hell = false;
+    for (let i = 0; i < sv.probes; i++){
+      const p = setPlanet({hell, custom: avail});
+      if (p.ret === 'hellscape') hell = true;
+      else if (avail.includes(p.ret)) avail.splice(avail.indexOf(p.ret), 1);
+      out.push(p);
+    }
+  }
+  return out;
+}
+
+// 某個類型在指定生態系能不能進化（生態系條件改用該星球判斷，其餘條件用上方先決條件勾選）
+function genusOK(g, biome){
+  if (isDead(g) || g.trunk === 'hybrid' || g.trunk === 'special') return false;
+  return g.need.every(c => c.some(id => id.startsWith('b_') ? id === 'b_' + biome : has(id)));
+}
+const achHas = (sv, k) => (sv.a[k] || 0) > 0;
+// 在這顆星球上，各種族能補到的成就
+function raceGains(sv, biome){
+  const list = [];
+  GENUS.forEach(g => {
+    if (!genusOK(g, biome)) return;
+    const gNew = !achHas(sv, 'genus_' + g.id);
+    g.races.forEach(rid => {
+      const items = [];
+      if (gNew) items.push({k:'genus', n: ACH_GENUS[g.id] || g.zh, d:`以${g.zh}類種族完成播種`});
+      COMBO.forEach(c => { if (c.race === rid && sv.gods === c.god && !achHas(sv, c.id)) items.push({k:'combo', n:c.n, d:`上一輪是${RACES[c.god].zh}，這輪研究「狂熱信仰」`}); });
+      if (items.length) list.push({rid, g, items});
+    });
+  });
+  // 同一類型的種族補到的成就相同時，合併成一列
+  const merged = [];
+  list.forEach(x => {
+    const key = x.g.id + '|' + x.items.map(i => i.n).join(',');
+    const m = merged.find(y => y.key === key);
+    if (m) m.rids.push(x.rid); else merged.push({key, rids:[x.rid], g:x.g, items:x.items});
+  });
+  merged.sort((a, b) => b.items.length - a.items.length);
+  return merged;
+}
+function planetGains(sv, p){
+  const items = [];
+  if (!achHas(sv, 'biome_' + p.biome)) items.push({k:'biome', n: ACH_BIOME[p.biome] || p.biome});
+  p.trait.forEach(t => { if (PTRAIT[t] && !achHas(sv, 'atmo_' + t)) items.push({k:'atmo', n: PTRAIT[t][2]}); });
+  return items;
+}
+const achChip = i => `<span class="achip ${i.k}"${i.d ? ` title="${esc(i.d)}"` : ''}>${esc(i.n)}</span>`;
+function planetName(p){
+  return p.trait.map(t => PTRAIT[t] ? PTRAIT[t][0] : t).concat([BIOME_ZH[p.biome] || p.biome]).join(' ') + ' ' + p.num;
+}
+function planetDescHTML(p){
+  const parts = [planetLink(p.biome, BIOME_ZH[p.biome] || p.biome)];
+  p.trait.forEach(t => parts.push(planetLink(t, PTRAIT[t] ? PTRAIT[t][0] : t, PTRAIT[t] && PTRAIT[t][1])));
+  const geo = Object.entries(p.geology || {}).map(([k, v]) => `${GEO_ZH[k] || k} ${v > 0 ? '+' : ''}${Math.round(v * 100)}%`).join('、');
+  return `${parts.join('・')}　<span class="mut">公轉 ${p.orbit} 天${geo ? '　礦藏 ' + geo : ''}</span>`;
+}
+function racesTxt(m){ return m.rids.map(r => RACES[r].zh).join('／'); }
+
+function renderRec(){
+  const root = document.getElementById('recRoot');
+  const sv = S.sv;
+  if (!sv || sv.seed == null){
+    root.innerHTML = '<p class="note">匯入存檔後，這裡會列出這一輪可以選的星球，並依你還沒拿到的成就推薦星球和種族。</p>';
+    return;
+  }
+  let h = `<p class="note">以目前所在的<b>${UNI_ZH[sv.universe] || sv.universe}宇宙</b>判斷成就有沒有拿過；只列完全沒拿過的成就。生態系、星球特性、種族類別成就要用<b>生物播種</b>（或飛昇等後期重置）結束這一輪才會拿到，<b>MAD 不會給</b>。</p>`;
+  const pickable = sv.seeded && !sv.chose && sv.species === 'protoplasm';
+  let planets;
+  if (pickable){
+    planets = genPlanets(sv);
+  } else {
+    planets = sv.biome ? [{biome: sv.biome, trait: [...sv.ptrait].sort(), orbit: sv.orbit, geology: sv.geology, num: '', cur: true}] : [];
+    h += `<p class="note">${sv.seeded && sv.species === 'protoplasm' ? '這一輪已經選好星球' : (sv.species === 'protoplasm' ? '這一輪不是生物播種後的新星球輪，星球是隨機給的' : '這一輪已經在進行中')}，下面只看目前的星球。</p>`;
+  }
+  const rows = planets.map(p => {
+    const pg = planetGains(sv, p), rg = raceGains(sv, p.biome);
+    const best = rg.length ? rg[0].items.length : 0;
+    return {p, pg, rg, score: pg.length + best};
+  });
+  const top = Math.max(0, ...rows.map(r => r.score));
+  if (pickable){
+    h += `<p class="note">依存檔的亂數種子重算出 <b>${planets.length}</b> 顆可選星球（跟遊戲用同一套公式；名稱後面的數字可以跟遊戲畫面對照）。${sv.geck ? '<b>注意：</b>用 G.E.C.K. 改造過的星球會依點選順序變化，這裡顯示的是改造前的樣子。' : ''}</p>`;
+  }
+  h += '<div class="plist">';
+  rows.forEach(r => {
+    const star = top > 0 && r.score === top;
+    let raceHTML = '<div class="rg mut">這顆星球上沒有能補到種族成就的種族</div>';
+    if (r.rg.length){
+      const mx = r.rg[0].items.length;
+      const best = r.rg.filter(m => m.items.length === mx);
+      const bio = g => g.need.some(c => c.some(id => id.startsWith('b_')));
+      const local = r.rg.filter(m => !best.includes(m) && bio(m.g));
+      const rest = r.rg.filter(m => !best.includes(m) && !local.includes(m) && !best.some(b => b.g === m.g));
+      const line = m => `<div class="rg"><b>${racesTxt(m)}</b><span class="mut">（${m.g.zh}）</span> ${m.items.map(achChip).join('')}</div>`;
+      raceHTML = best.map(line).join('');
+      if (local.length) raceHTML += `<div class="rg"><span class="mut">要這種生態系才能選：</span>${local.map(m => `<b>${racesTxt(m)}</b> ${m.items.map(achChip).join('')}`).join('　')}</div>`;
+      if (rest.length) raceHTML += `<div class="rg mut">其他也還沒拿過類型成就的：${rest.map(m => m.g.zh).join('、')}</div>`;
+    }
+    h += `<div class="pcard${star ? ' best' : ''}">
+      <div class="ph"><span class="pn">${esc(r.p.cur ? '目前星球' : planetName(r.p))}</span>${star ? '<span class="badge ok">★ 推薦</span>' : ''}<span class="psc">新成就最多 ${r.score} 個</span></div>
+      <div class="pd">${planetDescHTML(r.p)}</div>
+      <div class="pa"><span class="tlab">星球給的</span>${r.pg.length ? r.pg.map(achChip).join('') : '<span class="mut">都拿過了</span>'}</div>
+      <div class="pa"><span class="tlab">種族給的</span><div>${raceHTML}</div></div>
+    </div>`;
+  });
+  h += '</div>';
+  // 下一輪鋪路：需要上一輪種族配合的成就
+  const prep = COMBO.filter(c => !achHas(sv, c.id) && sv.gods !== c.god);
+  if (prep.length){
+    h += '<div class="prep"><b>替下一輪鋪路</b>（需要上一輪種族配合的成就）<ul>' + prep.map(c => {
+      const g = GENUS.find(x => x.races.includes(c.god));
+      const ok = pickable ? planets.filter(p => genusOK(g, p.biome)).map(planetName) : [];
+      const where = !pickable ? '' : (ok.length === planets.length ? '每一顆星球都能選。' : ok.length ? `這一輪能選${RACES[c.god].zh}的星球：${ok.join('、')}。` : `這一輪的星球都不能選${RACES[c.god].zh}。`);
+      return `<li>「${c.n}」：這一輪玩 <b>${RACES[c.god].zh}</b>，下一輪玩 <b>${RACES[c.race].zh}</b> 並研究「狂熱信仰」（與「人類學」互斥）。${where}</li>`;
+    }).join('') + '</ul></div>';
+  }
+  const now = COMBO.filter(c => !achHas(sv, c.id) && sv.gods === c.god);
+  if (now.length) h += `<p class="note">上一輪種族是 <b>${RACES[now[0].god].zh}</b>：這一輪玩 ${now.map(c => `${RACES[c.race].zh}並研究「狂熱信仰」可拿「${c.n}」`).join('；')}（研究當下就解鎖，不用等重置）。</p>`;
+  root.innerHTML = h;
+}
 
 /* ---------- 渲染：先決條件 ---------- */
 function renderPre(){
@@ -551,7 +792,7 @@ function renderStats(){
   document.getElementById('fOnlyAvail').checked = !!S.f.oa;
   document.getElementById('selRank').value = S.rank || '';
 }
-function renderAll(){ renderPre(); renderTree(); renderCards(); renderStats(); }
+function renderAll(){ renderRec(); renderPre(); renderTree(); renderCards(); renderStats(); }
 
 /* ---------- 事件 ---------- */
 document.addEventListener('change', e => {

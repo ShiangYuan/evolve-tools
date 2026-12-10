@@ -12,7 +12,7 @@ https://shiangyuan.github.io/evolve-tools/
 | `index.html` | 入口頁 | 手寫 |
 | `resources.html` | 資源百科＋成本計算器＋「資源運用建議」 | **產生檔**：`tools/build.sh` |
 | `progress.html` | 進度健檢（到下一種重置的步驟、資源缺口、時間、預估收益） | **產生檔**：同一份樣板，`MODE='progress'` |
-| `races.html` | 種族進化路線表 | 手寫為主，`build.sh` 只會覆寫其中內嵌的特質資料（`const DATA = …`） |
+| `races.html` | 種族進化路線表＋「依未完成成就推薦星球與種族」（`genPlanets()` 照搬遊戲用 `race.seed` 重算可選星球） | 手寫為主，`build.sh` 只會覆寫其中內嵌的特質資料（`const DATA = …`） |
 | `daily.html` | 主控台工具包下載頁（複製／下載 `daily.js`＋使用說明）；**入口頁刻意不放連結** | 手寫；執行時讀同資料夾的 `daily.js`、`daily.md`，用頁內的小型 Markdown 轉換 `md2html` 顯示（只支援 daily.md 用到的語法：標題、段落、清單含一層巢狀、表格含 `\|`、程式碼區塊、引言、粗體、行內程式碼、連結） |
 | `daily.js`、`daily.md` | 主控台貼上包與使用說明 | **自動同步，不要手改**：私人 repo evolve-claude-skills 的 Action 在 main 打包後推過來（來源是 `dist` 分支的 `main/daily.js` 與 `docs/daily.md`），要改就改那邊 |
 
