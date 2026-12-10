@@ -13,6 +13,8 @@ https://shiangyuan.github.io/evolve-tools/
 | `resources.html` | 資源百科＋成本計算器＋「資源運用建議」 | **產生檔**：`tools/build.sh` |
 | `progress.html` | 進度健檢（到下一種重置的步驟、資源缺口、時間、預估收益） | **產生檔**：同一份樣板，`MODE='progress'` |
 | `races.html` | 種族進化路線表 | 手寫為主，`build.sh` 只會覆寫其中內嵌的特質資料（`const DATA = …`） |
+| `daily.html` | 主控台工具包下載頁（複製／下載 `daily.js`＋使用說明）；**入口頁刻意不放連結** | 手寫；執行時讀同資料夾的 `daily.js`、`daily.md`，用頁內的小型 Markdown 轉換 `md2html` 顯示（只支援 daily.md 用到的語法：標題、段落、清單含一層巢狀、表格含 `\|`、程式碼區塊、引言、粗體、行內程式碼、連結） |
+| `daily.js`、`daily.md` | 主控台貼上包與使用說明 | **自動同步，不要手改**：私人 repo evolve-claude-skills 的 Action 在 main 打包後推過來（來源是 `dist` 分支的 `main/daily.js` 與 `docs/daily.md`），要改就改那邊 |
 
 ## ⚠ 省 token 的重要規則
 
@@ -54,7 +56,7 @@ EVOLVE_DIR=/path/to/Evolve tools/build.sh    # 或指定已有的原始碼
 - 介面文字一律繁體中文；遊戲名詞用遊戲繁中語系檔 `strings.zh-TW.json` 的譯名。
 - 範圍：**一般路線**（地表、太陽系、星際、仙女座、星際船塢）。不含地獄維度、真實之路、伊甸、ARPA 成本。
 - 項目名稱連到遊戲 wiki：`https://pmotschmann.github.io/Evolve/wiki.html#<sub>-<main>-<id>`，例如 `#planetary-structures-smelter`、`#civilized-tech-steel`、`#traits-species-major_tough`。
-- **不要要求使用者開遊戲的「開發人員模式」或在主控台貼程式碼**（對一般使用者有風險）；功能只能依賴「設定 → 匯出」的存檔字串。
+- **不要要求使用者開遊戲的「開發人員模式」或在主控台貼程式碼**（對一般使用者有風險）；功能只能依賴「設定 → 匯出」的存檔字串。唯一例外是 `daily.html`（使用者明確要求）：頁首必須保留風險說明，入口頁 `index.html` 與 README 都不放它的連結，其他頁面也不要連過去。
 - 數值算不準的地方要在頁面上誠實註明；寧可給相對比較，不給看似精確卻不可靠的絕對數字。
 - 測試：`python3 -m http.server` 起本機伺服器，用 Playwright（已預裝時 `require('playwright')`）開頁面、匯入用 LZString 壓縮的假存檔，檢查 `pageerror` 與畫面。
 - 工作方式：**動手前先規劃，有疑慮的細節先跟使用者確認，再實作。**

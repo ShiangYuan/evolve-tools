@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Evolve 主控台工具包</title>
+<style>
+:root{--bg:#f5f4ef;--card:#fffefb;--ink:#26241f;--mute:#6f6b60;--line:#dedacd;--accent:#2b6a82;--warn:#8a5a00;--warnbg:#fff6e0;--warnline:#e7c77a;--code:#efece3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+header{background:#26241f;color:#f5f4ef;padding:28px 20px}
+header h1{margin:0 auto;max-width:860px;font-size:24px}
+header p{margin:6px auto 0;max-width:860px;opacity:.85;font-size:14px}
+header a{color:#ffd98a}
+main{max-width:860px;margin:0 auto;padding:24px 20px 60px;display:grid;gap:16px}
+main>*{min-width:0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.warn{background:var(--warnbg);border-color:var(--warnline);border-left:5px solid #d39a1c}
+.warn h2{margin:0 0 6px;font-size:17px;color:var(--warn)}
+.warn ul{margin:0;padding-left:20px;font-size:14px}
+.get{border-left:5px solid var(--accent)}
+.get h2{margin:0 0 4px;font-size:19px;color:var(--accent)}
+.get .ver{color:var(--mute);font-size:13px;word-break:break-all}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 4px}
+.btn{font:inherit;font-size:15px;padding:8px 16px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.sec{background:transparent;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:default}
+.msg{font-size:13.5px;min-height:1.4em;color:var(--mute)}
+.msg.ok{color:#2e7d32}.msg.err{color:#b3261e}
+.get ol{margin:8px 0 0;padding-left:22px;font-size:14px}
+#doc h1{display:none}
+#doc h2{font-size:19px;color:var(--accent);margin:28px 0 8px;padding-top:4px;border-top:1px solid var(--line)}
+#doc h2:first-of-type{border-top:0;margin-top:4px}
+#doc h3{font-size:16px;margin:18px 0 6px}
+#doc hr{display:none}
+#doc table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0;display:block;overflow-x:auto}
+#doc th,#doc td{border:1px solid var(--line);padding:5px 9px;text-align:left;vertical-align:top}
+#doc th{background:var(--code)}
+#doc code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:13px;font-family:ui-monospace,Consolas,monospace}
+#doc pre{background:var(--code);border-radius:8px;padding:10px 12px;overflow-x:auto;font-size:13px;line-height:1.55}
+#doc pre code{background:none;padding:0}
+#doc blockquote{margin:10px 0;padding:6px 14px;border-left:4px solid #d39a1c;background:var(--warnbg);border-radius:0 8px 8px 0}
+#doc a{color:var(--accent);word-break:break-all}
+#doc ul,#doc ol{padding-left:22px}
+#doc li>ul{margin:2px 0}
+footer{max-width:860px;margin:0 auto;padding:0 20px 40px;color:var(--mute);font-size:12.5px}
+footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Evolve 主控台工具包（daily.js）</h1>
+  <p>貼到 <a href="https://pmotschmann.github.io/Evolve/">Evolve</a> 遊戲分頁的主控台後，畫面上會多出加速、自動製作、批次建造存儲、自動建造、自動組裝基因、天氣控制等控制項。</p>
+</header>
+<main>
+  <section class="box warn">
+    <h2>使用前請先看</h2>
+    <ul>
+      <li><b>在主控台貼上的程式碼能完全控制那個分頁</b>，包括讀寫你的存檔。只貼你信任、看得懂來源的程式碼；這份檔案的內容可以下載後自己檢查。</li>
+      <li>這些工具會<b>自動點擊遊戲按鈕</b>，加速與天氣控制還會<b>直接修改遊戲狀態並寫進存檔</b>，屬於作弊性質。介意的話不要使用，或只用其中幾個。</li>
+      <li>使用前先到遊戲「設定 → 匯出」<b>備份存檔</b>。遊戲改版後工具可能失效或出錯，出問題時重新整理頁面即可停用全部工具。</li>
+      <li>本頁與遊戲作者無關，使用風險自負。</li>
+    </ul>
+  </section>
+
+  <section class="box get">
+    <h2>取得程式碼</h2>
+    <div class="ver" id="ver">讀取中…</div>
+    <div class="btns">
+      <button type="button" class="btn" id="copy" disabled>複製程式碼</button>
+      <a class="btn sec" href="daily.js" download="evolve-daily.js">下載 daily.js</a>
+      <a class="btn sec" href="daily.js" target="_blank" rel="noopener">在新分頁檢視</a>
+    </div>
+    <div class="msg" id="msg"></div>
+    <ol>
+      <li>按「複製程式碼」。</li>
+      <li>切到遊戲分頁，按 F12 開「主控台（Console）」，Ctrl+V 貼上、按 Enter。Chrome 第一次貼上會被擋，要先手動輸入 <code>allow pasting</code> 再貼。</li>
+      <li>重新整理遊戲頁面後要再貼一次；各工具的設定會沿用。</li>
+    </ol>
+  </section>
+
+  <section class="box" id="doc">說明載入中…</section>
+</main>
+<footer>
+  遊戲：<a href="https://github.com/pmotschmann/Evolve">pmotschmann/Evolve</a>（MPL-2.0）。<a href="index.html">回到 Evolve 輔助工具</a>
+</footer>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let code = '';
+  const msg = (text, cls) => { $('msg').textContent = text; $('msg').className = 'msg' + (cls ? ' ' + cls : ''); };
+
+  // 程式碼：第一行是打包資訊「// evo-pack | 工具 | 分支@commit | 時間」
+  fetch('daily.js', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(t => {
+    code = t;
+    const head = (t.split('\n')[0] || '').replace(/^\/\/\s*evo-pack\s*\|\s*/, '').split('|').map(s => s.trim());
+    const kb = (new Blob([t]).size / 1024).toFixed(0);
+    $('ver').textContent = head.length >= 3
+      ? `版本 ${head[1]}・打包時間 ${head[2] || ''}・${kb} KB・包含：${head[0]}`
+      : `${kb} KB`;
+    $('copy').disabled = false;
+  }).catch(e => { $('ver').textContent = '讀不到 daily.js（' + e.message + '），請改用「下載」。'; });
+
+  const fallbackCopy = (text) => {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    ta.remove(); return ok;
+  };
+  $('copy').addEventListener('click', async () => {
+    if (!code) return;
+    let ok = false;
+    try { await navigator.clipboard.writeText(code); ok = true; } catch (e) { ok = fallbackCopy(code); }
+    ok ? msg('已複製，到遊戲分頁的主控台貼上即可。', 'ok') : msg('瀏覽器不允許自動複製，請改用「下載」或「在新分頁檢視」後全選複製。', 'err');
+  });
+
+  // ---------- 小型 Markdown 轉換（只支援 daily.md 用到的語法，不依賴外部函式庫） ----------
+  const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const inline = (t) => {
+    const codes = [];
+    t = t.replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return '\u0000' + (codes.length - 1) + '\u0000'; });
+    t = esc(t)
+      .replace(/&lt;(https?:\/\/[^\s&]+)&gt;/g, '<a href="$1">$1</a>')
+      .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, txt, url) => /^(https?:|#|[\w.\/-]+$)/.test(url) ? `<a href="${url}">${txt}</a>` : txt)
+      .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+    return t.replace(/\u0000(\d+)\u0000/g, (_, i) => '<code>' + esc(codes[+i]) + '</code>');
+  };
+  const splitRow = (line) => {
+    // 以 | 分欄，但 `\|` 是內容裡的直線
+    const cells = []; let cur = '';
+    line = line.trim().replace(/^\|/, '').replace(/\|$/, '');
+    for (let i = 0; i < line.length; i++) {
+      if (line[i] === '\\' && line[i + 1] === '|') { cur += '|'; i++; }
+      else if (line[i] === '|') { cells.push(cur.trim()); cur = ''; }
+      else cur += line[i];
+    }
+    cells.push(cur.trim());
+    return cells;
+  };
+  const md2html = (md) => {
+    const L = md.replace(/\r/g, '').split('\n');
+    const out = [];
+    let i = 0;
+    const listRe = /^(\s*)([-*]|\d+\.)\s+(.*)$/;
+    const parseList = (indent) => {
+      const m0 = L[i].match(listRe);
+      const tag = /\d/.test(m0[2]) ? 'ol' : 'ul';
+      let html = `<${tag}>`;
+      while (i < L.length) {
+        const m = L[i].match(listRe);
+        if (!m || m[1].length < indent) break;
+        if (m[1].length > indent) { html = html.replace(/<\/li>$/, '') + parseList(m[1].length) + '</li>'; continue; }
+        if ((/\d/.test(m[2]) ? 'ol' : 'ul') !== tag) break;
+        html += '<li>' + inline(m[3]) + '</li>';
+        i++;
+      }
+      return html + `</${tag}>`;
+    };
+    while (i < L.length) {
+      const line = L[i];
+      if (!line.trim()) { i++; continue; }
+      if (/^```/.test(line)) {
+        const buf = []; i++;
+        while (i < L.length && !/^```/.test(L[i])) buf.push(L[i++]);
+        i++;
+        out.push('<pre><code>' + esc(buf.join('\n')) + '</code></pre>');
+        continue;
+      }
+      let m;
+      if ((m = line.match(/^(#{1,6})\s+(.*)$/))) { out.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`); i++; continue; }
+      if (/^-{3,}\s*$/.test(line)) { out.push('<hr>'); i++; continue; }
+      if (/^>/.test(line)) {
+        const buf = [];
+        while (i < L.length && /^>/.test(L[i])) buf.push(L[i++].replace(/^>\s?/, ''));
+        out.push('<blockquote>' + inline(buf.join(' ')) + '</blockquote>');
+        continue;
+      }
+      if (/^\|/.test(line) && i + 1 < L.length && /^\|?\s*:?-{3,}/.test(L[i + 1])) {
+        const head = splitRow(line); i += 2;
+        let html = '<table><thead><tr>' + head.map(c => '<th>' + inline(c) + '</th>').join('') + '</tr></thead><tbody>';
+        while (i < L.length && /^\|/.test(L[i])) html += '<tr>' + splitRow(L[i++]).map(c => '<td>' + inline(c) + '</td>').join('') + '</tr>';
+        out.push(html + '</tbody></table>');
+        continue;
+      }
+      if (listRe.test(line)) { out.push(parseList(line.match(listRe)[1].length)); continue; }
+      const buf = [];
+      while (i < L.length && L[i].trim() && !/^(```|#{1,6}\s|>|\||-{3,}\s*$)/.test(L[i]) && !listRe.test(L[i])) buf.push(L[i++].trim());
+      out.push('<p>' + inline(buf.join(' ')) + '</p>');
+    }
+    return out.join('\n');
+  };
+
+  // 說明：daily.md（由 evolve-claude-skills 的 docs/daily.md 自動同步）
+  fetch('daily.md', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(md => {
+    // 「安裝」一節和上方「取得程式碼」重複，只保留注意事項
+    md = md.replace(/## 安裝\n[\s\S]*?\n注意事項：\n/, '## 注意事項\n');
+    $('doc').innerHTML = md2html(md);
+  }).catch(e => { $('doc').textContent = '讀不到使用說明（' + e.message + '）。'; });
+})();
+</script>
+</body>
+</html>
