@@ -135,6 +135,9 @@ footer{margin-top:36px;font-size:12.5px;color:var(--mute);border-top:1px solid v
 .achip.atmo{border-color:#a9c6d3;background:var(--accentbg);color:var(--accent)}
 .achip.combo{border-color:#e2c27a;background:#fbf2dc;color:#7a5a12;cursor:help}
 .achip.genus{cursor:help}
+.rmode{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:13.5px;margin:4px 0 8px}
+.rmode label{cursor:pointer}
+.rmode a{color:var(--accent)}
 .prep{background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:8px 14px;margin-top:12px;font-size:13.5px}
 .prep ul{margin:4px 0;padding-left:20px}
 </style>
@@ -476,10 +479,12 @@ function digestRec(g){
   const universe = r.universe || 'standard', af = UAFX[universe] || 'l';
   const a = {};
   Object.keys(ach).forEach(k => {
-    if (/^(biome_|atmo_|genus_)/.test(k) || COMBO.some(c => c.id === k)) a[k] = ach[k][af] || 0;
+    if (/^(biome_|atmo_|genus_|extinct_)/.test(k) || COMBO.some(c => c.id === k)) a[k] = ach[k][af] || 0;
   });
   const lam = (ach.lamentis && ach.lamentis.l) || 0;
   return {
+    bs: (g.stats && g.stats.bioseed) || 0,
+    ext: Object.keys(ach).filter(k => k.startsWith('extinct_') && ach[k].l > 0).length,
     seed: r.seed, probes: r.probes || 0, seeded: !!r.seeded, chose: r.chose || '', species: r.species || '',
     universe, a, portals: (g.stats && g.stats.portals) || 0,
     wh: (ach.whitehole && ach.whitehole.l) || 0, lam,
@@ -609,15 +614,75 @@ function planetDescHTML(p){
 }
 function racesTxt(m){ return m.rids.map(r => RACES[r].zh).join('／'); }
 
+// 進行中的一輪：信仰是上一輪種族（sv.gods），下一輪的信仰會是目前種族
+const inRun = sv => sv.species && sv.species !== 'protoplasm' && RACES[sv.species] ? sv.species : '';
+function comboHTML(sv, prepNote){
+  let h = '';
+  const cur = inRun(sv), todo = COMBO.filter(c => !achHas(sv, c.id));
+  if (cur){
+    todo.filter(c => sv.gods === c.god && c.race === cur).forEach(c => h += `<p class="note">上一輪是 <b>${RACES[c.god].zh}</b>、這一輪是 <b>${RACES[cur].zh}</b>：研究「狂熱信仰」（與「人類學」互斥）就能拿「${c.n}」。</p>`);
+    todo.filter(c => c.god === cur).forEach(c => h += `<p class="note">這一輪是 <b>${RACES[cur].zh}</b>：下一輪玩 <b>${RACES[c.race].zh}</b> 並研究「狂熱信仰」（與「人類學」互斥）可拿「${c.n}」。</p>`);
+  } else {
+    const now = todo.filter(c => sv.gods === c.god);
+    if (now.length) h += `<p class="note">上一輪種族是 <b>${RACES[now[0].god].zh}</b>：這一輪玩 ${now.map(c => `${RACES[c.race].zh}並研究「狂熱信仰」可拿「${c.n}」`).join('；')}（與「人類學」互斥；研究當下就解鎖，不用等重置）。</p>`;
+  }
+  const prep = todo.filter(c => (cur ? c.god !== cur && !(sv.gods === c.god && c.race === cur) : sv.gods !== c.god));
+  if (prep.length){
+    h += `<div class="prep"><b>替${cur ? '之後' : '下一輪'}鋪路</b>（需要上一輪種族配合的成就，任何重置方式都拿得到）<ul>` + prep.map(c =>
+      `<li>「${c.n}」：${cur ? '某一輪' : '這一輪'}玩 <b>${RACES[c.god].zh}</b>，緊接的下一輪玩 <b>${RACES[c.race].zh}</b> 並研究「狂熱信仰」（與「人類學」互斥）。${prepNote ? prepNote(c) : ''}</li>`).join('') + '</ul></div>';
+  }
+  return h;
+}
+// MAD：星球不能選（MAD 後星球不變），只能拿滅絕成就與狂熱信仰組合成就
+function renderRecMad(sv){
+  const biome = sv.biome;
+  let h = `<p class="note">MAD 只會給<b>滅絕成就</b>（以目前的${UNI_ZH[sv.universe] || sv.universe}宇宙判斷），而且<b>MAD 後星球不變</b>，下一輪還是這顆星球。生態系、星球特性、種族類別成就要等之後用生物播種結束一輪才拿得到。大滅絕進度：<b>${sv.ext}</b> / 25（任一宇宙的滅絕成就都算；達成後任何已進化出的類型都能直接點種族）。</p>`;
+  if (!biome) return h + '<p class="note">存檔裡沒有星球資料。</p>';
+  const cur = inRun(sv);
+  if (cur) h += `<p class="note">這一輪已經是 <b>${RACES[cur] ? RACES[cur].zh : cur}</b>（結束後就會拿到它的滅絕成就），下面是給下一輪的建議。</p>`;
+  const p = {biome, trait: [...sv.ptrait].sort(), orbit: sv.orbit, geology: sv.geology};
+  const bio = g => g.need.some(c => c.some(id => id.startsWith('b_')));
+  const groups = [];
+  GENUS.forEach(g => {
+    if (!genusOK(g, biome)) return;
+    const rs = g.races.filter(r => r !== cur && !achHas(sv, 'extinct_' + r));
+    if (rs.length) groups.push({g, rs, local: bio(g)});
+  });
+  groups.sort((a, b) => b.local - a.local);
+  // 下一輪的信仰：進行中就是目前種族，否則是上一輪種族
+  const combos = COMBO.filter(c => !achHas(sv, c.id) && (cur || sv.gods) === c.god);
+  const line = x => `<div class="rg"><b>${x.rs.map(r => RACES[r].zh).join('／')}</b><span class="mut">（${x.g.zh}）</span> ${x.rs.map(r => {
+    const c = combos.find(c => c.race === r);
+    return c ? achChip({k:'combo', n:c.n, d:`上一輪是${RACES[c.god].zh}，研究「狂熱信仰」`}) : '';
+  }).join('')}</div>`;
+  const local = groups.filter(x => x.local), rest = groups.filter(x => !x.local);
+  const comboOnly = combos.filter(c => achHas(sv, 'extinct_' + c.race) || c.race === cur);
+  h += `<div class="plist"><div class="pcard best">
+    <div class="ph"><span class="pn">目前星球</span><span class="psc">還沒滅絕過的種族 ${groups.reduce((n, x) => n + x.rs.length, 0)} 種</span></div>
+    <div class="pd">${planetDescHTML(p)}</div>
+    ${local.length ? `<div class="pa"><span class="tlab">限這種生態系</span><div>${local.map(line).join('')}<div class="rg mut">換星球後可能就選不到，優先玩</div></div></div>` : ''}
+    <div class="pa"><span class="tlab">其他可選</span><div>${rest.length ? rest.map(line).join('') : '<span class="mut">都滅絕過了</span>'}</div></div>
+    ${comboOnly.length ? `<div class="pa"><span class="tlab">組合成就</span><div>${comboOnly.map(c => `<div class="rg"><b>${RACES[c.race].zh}</b> ${achChip({k:'combo', n:c.n})}<span class="mut">（已滅絕過，但組合成就還沒拿）</span></div>`).join('')}</div></div>` : ''}
+  </div></div>`;
+  return h + comboHTML(sv, c => {
+    const g = GENUS.find(x => x.races.includes(c.god));
+    return genusOK(g, biome) ? '' : `目前星球不能選${RACES[c.god].zh}（需要${g.zh}類的生態系），要等換星球。`;
+  });
+}
+
 function renderRec(){
   const root = document.getElementById('recRoot');
   const sv = S.sv;
-  if (!sv || sv.seed == null){
+  if (!sv){
     root.innerHTML = '<p class="note">匯入存檔後，這裡會列出這一輪可以選的星球，並依你還沒拿到的成就推薦星球和種族。</p>';
     return;
   }
-  let h = `<p class="note">以目前所在的<b>${UNI_ZH[sv.universe] || sv.universe}宇宙</b>判斷成就有沒有拿過；只列完全沒拿過的成就。生態系、星球特性、種族類別成就要用<b>生物播種</b>（或飛昇等後期重置）結束這一輪才會拿到，<b>MAD 不會給</b>。</p>`;
-  const pickable = sv.seeded && !sv.chose && sv.species === 'protoplasm';
+  const auto = (sv.bs > 0 || sv.seeded) ? 'seed' : 'mad';
+  const mode = S.recMode || auto;
+  let h = `<div class="rmode">推薦方式：<label><input type="radio" name="recMode" value="seed"${mode === 'seed' ? ' checked' : ''}> 這輪用生物播種結束</label><label><input type="radio" name="recMode" value="mad"${mode === 'mad' ? ' checked' : ''}> 這輪用 MAD 結束</label><span class="mut">${S.recMode ? '（手動選的）<a href="#" id="recAuto">改回自動</a>' : `（依存檔自動判斷：${sv.bs > 0 ? '打過生物播種' : '還沒打過生物播種'}）`}</span></div>`;
+  if (mode === 'mad'){ root.innerHTML = h + renderRecMad(sv); return; }
+  h += `<p class="note">以目前所在的<b>${UNI_ZH[sv.universe] || sv.universe}宇宙</b>判斷成就有沒有拿過；只列完全沒拿過的成就。生態系、星球特性、種族類別成就要用<b>生物播種</b>（或飛昇等後期重置）結束這一輪才會拿到，<b>MAD 不會給</b>。</p>`;
+  const pickable = sv.seeded && !sv.chose && sv.species === 'protoplasm' && sv.seed != null;
   let planets;
   if (pickable){
     planets = genPlanets(sv);
@@ -657,18 +722,11 @@ function renderRec(){
     </div>`;
   });
   h += '</div>';
-  // 下一輪鋪路：需要上一輪種族配合的成就
-  const prep = COMBO.filter(c => !achHas(sv, c.id) && sv.gods !== c.god);
-  if (prep.length){
-    h += '<div class="prep"><b>替下一輪鋪路</b>（需要上一輪種族配合的成就）<ul>' + prep.map(c => {
-      const g = GENUS.find(x => x.races.includes(c.god));
-      const ok = pickable ? planets.filter(p => genusOK(g, p.biome)).map(planetName) : [];
-      const where = !pickable ? '' : (ok.length === planets.length ? '每一顆星球都能選。' : ok.length ? `這一輪能選${RACES[c.god].zh}的星球：${ok.join('、')}。` : `這一輪的星球都不能選${RACES[c.god].zh}。`);
-      return `<li>「${c.n}」：這一輪玩 <b>${RACES[c.god].zh}</b>，下一輪玩 <b>${RACES[c.race].zh}</b> 並研究「狂熱信仰」（與「人類學」互斥）。${where}</li>`;
-    }).join('') + '</ul></div>';
-  }
-  const now = COMBO.filter(c => !achHas(sv, c.id) && sv.gods === c.god);
-  if (now.length) h += `<p class="note">上一輪種族是 <b>${RACES[now[0].god].zh}</b>：這一輪玩 ${now.map(c => `${RACES[c.race].zh}並研究「狂熱信仰」可拿「${c.n}」`).join('；')}（研究當下就解鎖，不用等重置）。</p>`;
+  h += comboHTML(sv, pickable ? (c => {
+    const g = GENUS.find(x => x.races.includes(c.god));
+    const ok = planets.filter(p => genusOK(g, p.biome)).map(planetName);
+    return ok.length === planets.length ? '每一顆星球都能選。' : ok.length ? `這一輪能選${RACES[c.god].zh}的星球：${ok.join('、')}。` : `這一輪的星球都不能選${RACES[c.god].zh}。`;
+  }) : null);
   root.innerHTML = h;
 }
 
@@ -801,8 +859,10 @@ document.addEventListener('change', e => {
   else if (t.dataset.race){ S.played[t.dataset.race] = t.checked ? 1 : 0; if (!t.checked) delete S.noext[t.dataset.race]; save(); renderAll(); }
   else if (t.id === 'fHidePlayed'){ S.f.hp = t.checked ? 1 : 0; save(); renderAll(); }
   else if (t.id === 'fOnlyAvail'){ S.f.oa = t.checked ? 1 : 0; save(); renderAll(); }
+  else if (t.name === 'recMode'){ S.recMode = t.value; save(); renderRec(); }
   else if (t.id === 'selRank'){ S.rank = t.value; save(); }
 });
+document.addEventListener('click', e => { if (e.target.id === 'recAuto'){ e.preventDefault(); delete S.recMode; save(); renderRec(); } });
 document.getElementById('btnReset').addEventListener('click', () => {
   if (!confirm('確定清除所有勾選？')) return;
   const keepT = S.impT; S = JSON.parse(JSON.stringify(DEFAULT_STATE)); S.noext = {}; S.impT = keepT; save(); renderAll();
