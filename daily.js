@@ -1,4 +1,4 @@
-// evo-pack | speed, autocraft, buildstorage, autobuild, novo, weather | main@98e1d73 | 2026/12/10 11:26:35
+// evo-pack | speed, autocraft, buildstorage, autobuild, novo, weather | main@57c4ccb | 2026/12/10 12:19:57
 // 由 tools/pack.mjs 產生，請勿手改。貼到遊戲分頁主控台執行即可；重複貼上會先清掉舊版。
 {
 const __evoPack = { ok: [], fail: [] };
@@ -1479,5 +1479,5 @@ try {
 ;__evoPack.ok.push("weather");
 } catch (e) { __evoPack.fail.push("weather"); console.error('[evo-pack] weather 載入失敗', e); }
 
-console.info('[evo-pack] ✓ ' + __evoPack.ok.join(', ') + (__evoPack.fail.length ? '  ✗ ' + __evoPack.fail.join(', ') : '') + '  (main@98e1d73)');
+console.info('[evo-pack] ✓ ' + __evoPack.ok.join(', ') + (__evoPack.fail.length ? '  ✗ ' + __evoPack.fail.join(', ') : '') + '  (main@57c4ccb)');
 }
