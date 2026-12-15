@@ -1,4 +1,4 @@
-// evo-pack | speed, autocraft, buildstorage, autobuild, novo, weather | main@57c4ccb | 2026/12/10 12:19:57
+// evo-pack | speed, autocraft, buildstorage, autobuild, novo, weather | main@facbad8 | 2026/12/15 20:40:51
 // 由 tools/pack.mjs 產生，請勿手改。貼到遊戲分頁主控台執行即可；重複貼上會先清掉舊版。
 {
 const __evoPack = { ok: [], fail: [] };
@@ -1203,7 +1203,7 @@ try {
 // ==UserScript==
 // @name         Evolve Weather Control
 // @namespace    evolve-weather
-// @version      1.1.0
+// @version      1.2.0
 // @description  在頂部列的天氣圖示旁加上「天空／氣溫／風」選單，每天自動把天氣設回你選的狀態（遊戲本身沒有這個功能，屬於修改）。
 // @match        https://pmotschmann.github.io/Evolve/*
 // @grant        none
@@ -1223,6 +1223,8 @@ try {
 //
 // 做法：攔截遊戲寫入 calendar.weather／temp／wind 的那一刻，直接換成設定值，所以遊戲同一步計算的
 // 連續天數（寒冷 city.cold、炎熱 city.hot、晴天 city.sun）會照設定累積，例如「酷寒」特質的加成會一直疊上去。
+// 「熱浪」「寒流」等隨機事件會直接把連續天數歸零（events.js），所以也攔截 city.cold／hot／sun：
+// 天氣正被鎖定成寒冷／炎熱／晴天時，忽略把對應連續天數歸零的寫入（事件訊息仍會出現在日誌，但天氣與天數都不受影響）。
 //
 // 主控台 / 其他自動化可用：
 //   EvoWeather.set({sky:'sunny', temp:'normal', wind:'calm'})   // null 或 'auto' = 不控制
@@ -1237,7 +1239,7 @@ try {
 //   → 極地類（雪怪等，有「酷寒」）：雨／寒冷（下雪），連續寒冷天數會讓全體產量持續上升，下雪糧食也有加成
 (() => {
   'use strict';
-  const VERSION = '1.1.0';
+  const VERSION = '1.2.0';
   const GLOBAL = '__evolveWeather';
   const STORE_KEY = 'evolveWeather';
   const STYLE_ID = 'ew-style';
@@ -1311,23 +1313,41 @@ try {
   // ---------- 攔截：遊戲一寫入天氣就換成設定值 ----------
   // calendar 已被 Vue 轉成 getter/setter；包一層 setter，保留 Vue 原本的 getter/setter 以維持畫面更新
   const hooked = []; // { obj, key, desc }
-  const install = (cal) => {
-    if (Object.prototype.hasOwnProperty.call(cal, '__ewHooked')) return;
-    Object.keys(KEYS).forEach(key => {
-      const desc = Object.getOwnPropertyDescriptor(cal, key);
+  // 在 obj 的 keys 外包一層 setter：寫入值先經過 transform(key, 新值, 目前值) 再交給原本的 setter
+  const hookObj = (obj, keys, transform) => {
+    if (!obj || Object.prototype.hasOwnProperty.call(obj, '__ewHooked')) return;
+    keys.forEach(key => {
+      const desc = Object.getOwnPropertyDescriptor(obj, key);
       if (!desc || desc.configurable === false) return;
       let store = desc.value;
-      const get = desc.get ? () => desc.get.call(cal) : () => store;
-      const set = desc.set ? (v) => desc.set.call(cal, v) : (v) => { store = v; };
-      Object.defineProperty(cal, key, {
+      const get = desc.get ? () => desc.get.call(obj) : () => store;
+      const set = desc.set ? (v) => desc.set.call(obj, v) : (v) => { store = v; };
+      Object.defineProperty(obj, key, {
         configurable: true,
         enumerable: true,
         get,
-        set(v) { set(forced(key, v, get(), state())); },
+        set(v) { set(transform(key, v, get())); },
       });
-      hooked.push({ obj: cal, key, desc, get });
+      hooked.push({ obj, key, desc, get });
     });
-    Object.defineProperty(cal, '__ewHooked', { value: true, configurable: true, enumerable: false });
+    Object.defineProperty(obj, '__ewHooked', { value: true, configurable: true, enumerable: false });
+  };
+
+  // 連續天數：天氣正被鎖定成對應狀態時，不讓事件把天數歸零
+  const STREAKS = {
+    cold: (cal) => cfg.temp === 'cold' && cal.temp === 0,
+    hot: (cal) => cfg.temp === 'hot' && cal.temp === 2,
+    sun: (cal) => cfg.sky === 'sunny' && cal.weather === 2,
+  };
+  const guardStreak = (key, v, cur) => {
+    const s = state();
+    if (!s || s.race.cataclysm || s.race.orbit_decayed) return v;
+    return v === 0 && cur > 0 && STREAKS[key](s.cal) ? cur : v;
+  };
+
+  const install = (s) => {
+    hookObj(s.cal, Object.keys(KEYS), (key, v, cur) => forced(key, v, cur, state()));
+    hookObj(s.city, Object.keys(STREAKS), guardStreak);
   };
   const unhook = () => {
     const objs = new Set();
@@ -1366,7 +1386,7 @@ try {
     const s = state();
     if (!s) return false;
     const { cal } = s;
-    install(cal); // calendar 物件換掉（例如重置）時會重新掛上
+    install(s); // calendar／city 物件換掉（例如重置）時會重新掛上
     let changed = false;
     Object.keys(KEYS).forEach(key => {
       const cur = cal[key];
@@ -1479,5 +1499,5 @@ try {
 ;__evoPack.ok.push("weather");
 } catch (e) { __evoPack.fail.push("weather"); console.error('[evo-pack] weather 載入失敗', e); }
 
-console.info('[evo-pack] ✓ ' + __evoPack.ok.join(', ') + (__evoPack.fail.length ? '  ✗ ' + __evoPack.fail.join(', ') : '') + '  (main@57c4ccb)');
+console.info('[evo-pack] ✓ ' + __evoPack.ok.join(', ') + (__evoPack.fail.length ? '  ✗ ' + __evoPack.fail.join(', ') : '') + '  (main@facbad8)');
 }
